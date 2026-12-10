@@ -195,7 +195,6 @@ func create_player() -> void:
 	player.name = "Player"
 	player.set_script(PLAYER_SCRIPT)
 	player.position = Vector3(-5, 1, 0)
-	add_child(player)
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = 0.36
 	capsule.height = 1.8
@@ -224,6 +223,7 @@ func create_player() -> void:
 	camera.current = true
 	camera.fov = 72
 	arm.add_child(camera)
+	add_child(player)
 
 func create_car() -> void:
 	car = CharacterBody3D.new()
