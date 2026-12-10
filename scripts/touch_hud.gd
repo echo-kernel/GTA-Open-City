@@ -1,79 +1,103 @@
 extends CanvasLayer
 
+var joystick_origin := Vector2.ZERO
+var joystick_value := Vector2.ZERO
+var joystick_active := false
+var joystick_radius := 66.0
+var joystick: Control
+
 func _ready() -> void:
-	var panel := PanelContainer.new()
-	panel.anchor_left = 0.02
-	panel.anchor_top = 0.60
-	panel.anchor_right = 0.30
-	panel.anchor_bottom = 0.98
-	panel.offset_left = 0
-	panel.offset_top = 0
-	panel.offset_right = 0
-	panel.offset_bottom = 0
-	var panel_style := StyleBoxFlat.new()
-	panel_style.bg_color = Color(0.025, 0.045, 0.075, 0.78)
-	panel_style.set_corner_radius_all(18)
-	panel_style.set_border_width_all(1)
-	panel_style.border_color = Color(0.16, 0.34, 0.46, 0.9)
-	panel.add_theme_stylebox_override("panel", panel_style)
-	add_child(panel)
-	var grid := GridContainer.new()
-	grid.columns = 3
-	panel.add_child(grid)
-	add_button(grid, "↖", "move_forward", "move_left")
-	add_button(grid, "▲", "move_forward")
-	add_button(grid, "↗", "move_forward", "move_right")
-	add_button(grid, "◀", "move_left")
-	add_button(grid, "●", "jump")
-	add_button(grid, "▶", "move_right")
-	add_button(grid, "↙", "move_back", "move_left")
-	add_button(grid, "▼", "move_back")
-	add_button(grid, "↘", "move_back", "move_right")
+	joystick = Control.new()
+	joystick.name = "MovementJoystick"
+	joystick.anchor_left = 0.025
+	joystick.anchor_top = 0.67
+	joystick.anchor_right = 0.30
+	joystick.anchor_bottom = 0.98
+	joystick.mouse_filter = Control.MOUSE_FILTER_STOP
+	joystick.draw.connect(_draw_joystick)
+	joystick.gui_input.connect(_on_joystick_input)
+	add_child(joystick)
 	var actions := HBoxContainer.new()
-	actions.anchor_left = 0.67
+	actions.anchor_left = 0.68
 	actions.anchor_top = 0.78
 	actions.anchor_right = 0.98
 	actions.anchor_bottom = 0.98
+	actions.add_theme_constant_override("separation", 12)
 	add_child(actions)
-	add_button(actions, "RUN", "sprint")
-	add_button(actions, "ENTER / EXIT", "interact")
+	add_action_button(actions, "RUN", "sprint", Vector2(105, 68))
+	add_action_button(actions, "JUMP", "jump", Vector2(105, 68))
+	add_action_button(actions, "ENTER / EXIT", "interact", Vector2(120, 68))
 
-func add_button(parent: Control, label_text: String, action_a: String, action_b: String = "") -> void:
+func _draw_joystick() -> void:
+	var center := joystick.size * 0.5
+	var radius := minf(joystick.size.x, joystick.size.y) * 0.34
+	joystick.draw_circle(center, radius + 13.0, Color(0.025, 0.045, 0.075, 0.62))
+	joystick.draw_arc(center, radius + 13.0, 0.0, TAU, 64, Color(0.32, 0.55, 0.68, 0.8), 2.0)
+	joystick.draw_circle(center, radius, Color(0.12, 0.20, 0.28, 0.48))
+	var knob := center + joystick_value * radius
+	joystick.draw_circle(knob, radius * 0.40, Color(0.48, 0.70, 0.82, 0.92))
+	joystick.draw_arc(knob, radius * 0.40, 0.0, TAU, 48, Color(0.85, 0.96, 1.0, 0.95), 2.0)
+
+func _on_joystick_input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch:
+		joystick_active = event.pressed
+		if joystick_active:
+			_update_joystick(event.position)
+		else:
+			joystick_value = Vector2.ZERO
+			_apply_joystick_actions()
+		joystick.queue_redraw()
+	elif event is InputEventScreenDrag and joystick_active:
+		_update_joystick(event.position)
+		joystick.queue_redraw()
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		joystick_active = event.pressed
+		if joystick_active:
+			_update_joystick(event.position)
+		else:
+			joystick_value = Vector2.ZERO
+			_apply_joystick_actions()
+		joystick.queue_redraw()
+	elif event is InputEventMouseMotion and joystick_active:
+		_update_joystick(event.position)
+		joystick.queue_redraw()
+
+func _update_joystick(local_position: Vector2) -> void:
+	var center := joystick.size * 0.5
+	var radius := minf(joystick.size.x, joystick.size.y) * 0.34
+	var offset := local_position - center
+	if offset.length() > radius:
+		offset = offset.normalized() * radius
+	joystick_value = offset / radius
+	_apply_joystick_actions()
+
+func _apply_joystick_actions() -> void:
+	_set_axis("move_left", maxf(0.0, -joystick_value.x))
+	_set_axis("move_right", maxf(0.0, joystick_value.x))
+	_set_axis("move_forward", maxf(0.0, -joystick_value.y))
+	_set_axis("move_back", maxf(0.0, joystick_value.y))
+
+func _set_axis(action_name: String, strength: float) -> void:
+	Input.action_release(action_name)
+	if strength > 0.05:
+		Input.action_press(action_name, strength)
+
+func add_action_button(parent: Control, title: String, action: String, button_size: Vector2) -> void:
 	var button := Button.new()
-	button.text = label_text
-	button.custom_minimum_size = Vector2(72, 58)
-	if parent is HBoxContainer:
-		button.custom_minimum_size = Vector2(126, 62)
-	button.add_theme_font_size_override("font_size", 16 if label_text.length() < 8 else 13)
-	button.add_theme_color_override("font_color", Color(0.93, 0.97, 1.0))
-	button.add_theme_color_override("font_hover_color", Color(1.0, 1.0, 1.0))
-	button.add_theme_color_override("font_pressed_color", Color(1.0, 1.0, 1.0))
-	var normal_style := StyleBoxFlat.new()
-	normal_style.bg_color = Color(0.07, 0.12, 0.18, 0.94)
-	normal_style.set_corner_radius_all(12)
-	normal_style.set_border_width_all(1)
-	normal_style.border_color = Color(0.22, 0.40, 0.52, 0.95)
-	var hover_style := normal_style.duplicate() as StyleBoxFlat
-	hover_style.bg_color = Color(0.10, 0.22, 0.30, 0.98)
-	var pressed_style := normal_style.duplicate() as StyleBoxFlat
-	pressed_style.bg_color = Color(0.02, 0.48, 0.38, 0.98)
-	pressed_style.border_color = Color(0.24, 0.95, 0.72, 1.0)
-	button.add_theme_stylebox_override("normal", normal_style)
-	button.add_theme_stylebox_override("hover", hover_style)
-	button.add_theme_stylebox_override("pressed", pressed_style)
+	button.text = title
+	button.custom_minimum_size = button_size
+	button.add_theme_font_size_override("font_size", 13)
+	button.add_theme_color_override("font_color", Color(0.94, 0.98, 1.0))
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.035, 0.075, 0.12, 0.88)
+	style.set_corner_radius_all(14)
+	style.set_border_width_all(1)
+	style.border_color = Color(0.25, 0.48, 0.62, 0.95)
+	button.add_theme_stylebox_override("normal", style)
+	var pressed := style.duplicate() as StyleBoxFlat
+	pressed.bg_color = Color(0.04, 0.42, 0.34, 0.96)
+	button.add_theme_stylebox_override("pressed", pressed)
 	parent.add_child(button)
-	button.button_down.connect(func():
-		Input.action_press(action_a)
-		if action_b != "":
-			Input.action_press(action_b)
-	)
-	button.button_up.connect(func():
-		Input.action_release(action_a)
-		if action_b != "":
-			Input.action_release(action_b)
-	)
-	button.mouse_exited.connect(func():
-		Input.action_release(action_a)
-		if action_b != "":
-			Input.action_release(action_b)
-	)
+	button.button_down.connect(func(): Input.action_press(action))
+	button.button_up.connect(func(): Input.action_release(action))
+	button.mouse_exited.connect(func(): Input.action_release(action))
