@@ -51,7 +51,7 @@ jobs:
       - name: Install download utilities
         run: |
           apt-get update
-          apt-get install -y curl unzip python3
+          apt-get install -y curl unzip python3 nodejs npm
 
       - name: Install matching Godot 4.3 export templates
         shell: bash
@@ -81,6 +81,11 @@ jobs:
           unzip -o /tmp/road-texture.zip -d /tmp/road-texture
           find /tmp/road-texture -type f -iname '*Color.jpg' -o -iname '*Color.png' | head -n 1 | xargs -r -I{} cp "{}" assets/road_color.jpg
           find /tmp/road-texture -type f -iname '*NormalGL.jpg' -o -iname '*NormalGL.png' | head -n 1 | xargs -r -I{} cp "{}" assets/road_normal.jpg
+          npm install --global gltfpack
+          for model in realistic_human road_worker hiker dog_walker; do
+            gltfpack -i "assets/$model.glb" -o "/tmp/$model.compat.glb" -noq -kn -km -ke
+            mv "/tmp/$model.compat.glb" "assets/$model.glb"
+          done
           test -s assets/realistic_human.glb
           test -s assets/road_worker.glb
           test -s assets/hiker.glb
@@ -99,7 +104,14 @@ jobs:
                   raise SystemExit(f'Invalid GLB: {path}')
               length = struct.unpack_from('<I', data, 12)[0]
               doc = json.loads(data[20:20+length].decode('utf-8').rstrip('\\x00 '))
-              print(f"MODEL {path.name}: meshes={len(doc.get('meshes', []))}, nodes={len(doc.get('nodes', []))}, skins={len(doc.get('skins', []))}, animations={[a.get('name', 'unnamed') for a in doc.get('animations', [])]}")
+              animations = [a.get('name', 'unnamed') for a in doc.get('animations', [])]
+              required = doc.get('extensionsRequired', [])
+              print(f"MODEL {path.name}: meshes={len(doc.get('meshes', []))}, nodes={len(doc.get('nodes', []))}, skins={len(doc.get('skins', []))}, animations={animations}, required_extensions={required}")
+              if path.name in {'realistic_human.glb', 'road_worker.glb', 'hiker.glb', 'dog_walker.glb'}:
+                  if not doc.get('skins') or not {'idle', 'walk'}.issubset(set(animations)):
+                      raise SystemExit(f'Rig or locomotion animations missing from {path}')
+                  if any(ext in required for ext in ('EXT_meshopt_compression', 'KHR_mesh_quantization')):
+                      raise SystemExit(f'Unsupported glTF extension remains in {path}: {required}')
           PY
 
       - name: Import and verify Godot project
