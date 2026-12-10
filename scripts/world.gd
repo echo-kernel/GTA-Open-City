@@ -445,6 +445,7 @@ func create_player() -> void:
 		human.scale = Vector3.ONE * 0.95
 		human.rotation.y = PI
 		visual.add_child(human)
+		place_model_on_ground(human)
 		apply_visibility_range(human, 160.0)
 	var pivot := Node3D.new()
 	pivot.name = "CameraPivot"
@@ -523,6 +524,7 @@ func create_service_vehicles() -> void:
 		helicopter_model.name = "DetailedVehicle"
 		helicopter_model.scale = Vector3.ONE * 2.6
 		helicopter.add_child(helicopter_model)
+		place_model_on_ground(helicopter_model)
 		var helicopter_camera := Camera3D.new()
 		helicopter_camera.name = "Camera3D"
 		helicopter_camera.position = Vector3(0, 5.0, 10.0)
@@ -586,6 +588,7 @@ func create_police_patrol() -> void:
 	model.rotation.y = PI
 	patrol.add_child(model)
 	add_child(patrol)
+	place_model_on_ground(model)
 	apply_visibility_range(model, 260.0)
 
 func create_ambient_population() -> void:
@@ -612,6 +615,7 @@ func create_ambient_population() -> void:
 			model.scale = Vector3.ONE * 0.95
 			model.rotation.y = PI
 			pedestrian.add_child(model)
+			place_model_on_ground(model)
 			apply_visibility_range(model, 85.0)
 			add_child(pedestrian)
 	if car_scene != null:
@@ -632,6 +636,7 @@ func create_ambient_population() -> void:
 			model.scale = Vector3.ONE
 			model.rotation.y = PI
 			traffic_car.add_child(model)
+			place_model_on_ground(model)
 			apply_visibility_range(model, 180.0)
 			add_child(traffic_car)
 
@@ -691,6 +696,7 @@ func create_street_lights() -> void:
 			lamp.position = Vector3(x * 40.0 + 8.0, 0.24, z * 40.0 + 8.0)
 			lamp.rotation.y = PI * 0.5 if (x + z) % 2 == 0 else -PI * 0.5
 			add_child(lamp)
+			place_model_on_ground(lamp)
 			apply_visibility_range(lamp, 200.0)
 
 func create_mission_marker() -> void:
