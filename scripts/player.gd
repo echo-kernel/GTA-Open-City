@@ -6,6 +6,10 @@ extends CharacterBody3D
 @export var acceleration := 24.0
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var active_vehicle: Node3D = null
+@export var max_health := 100.0
+var health := 100.0
+var spawn_position := Vector3(-5, 1, 0)
+var is_dead := false
 var animation_clock := 0.0
 var character_animation: AnimationPlayer
 var idle_animation := ""
@@ -35,6 +39,10 @@ func rotate_camera(relative_motion: Vector2) -> void:
 	camera_pivot.rotation.x = clamp(camera_pivot.rotation.x - relative_motion.y * 0.0025, -0.65, 0.35)
 
 func _physics_process(delta: float) -> void:
+	if is_dead:
+		return
+	if global_position.y < -12.0:
+		die_and_respawn()
 	if active_vehicle != null:
 		return
 	if not is_on_floor():
@@ -103,6 +111,31 @@ func update_character_animation(delta: float, moving: bool) -> void:
 	animation_clock += delta * gait_speed
 	var bob := absf(sin(animation_clock * 2.0)) * 0.025 * blend
 	visual.position.y = lerpf(visual.position.y, bob, delta * 12.0)
+
+func take_damage(amount: float) -> void:
+	if is_dead or amount <= 0.0:
+		return
+	health = maxf(0.0, health - amount)
+	if health <= 0.0:
+		die_and_respawn()
+
+func die_and_respawn() -> void:
+	if is_dead:
+		return
+	is_dead = true
+	if active_vehicle != null:
+		active_vehicle.call("remove_driver")
+		active_vehicle = null
+	visible = false
+	velocity = Vector3.ZERO
+	await get_tree().create_timer(1.2).timeout
+	global_position = spawn_position
+	velocity = Vector3.ZERO
+	health = max_health
+	visible = true
+	is_dead = false
+	if camera != null:
+		camera.current = true
 
 func enter_vehicle(vehicle: Node3D) -> void:
 	active_vehicle = vehicle
