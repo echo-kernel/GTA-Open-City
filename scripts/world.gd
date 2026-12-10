@@ -16,7 +16,7 @@ func _ready() -> void:
 	create_hud()
 
 func _process(_delta: float) -> void:
-	if player == null or car == null or player.active_vehicle != null:
+	if player == null or car == null or player.get("active_vehicle") != null:
 		return
 	nearby_car = player.global_position.distance_to(car.global_position) < 5.0
 	if nearby_car:
@@ -25,8 +25,8 @@ func _process(_delta: float) -> void:
 		message_label.text = "WASD move • Space jump • Shift run"
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("interact") and player != null and player.active_vehicle == null and nearby_car:
-		player.enter_vehicle(car)
+	if event.is_action_pressed("interact") and player != null and player.get("active_vehicle") == null and nearby_car:
+		player.call("enter_vehicle", car)
 
 func create_environment() -> void:
 	var world_env := WorldEnvironment.new()
