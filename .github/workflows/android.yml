@@ -91,7 +91,7 @@ jobs:
           find /tmp/road-texture -type f -iname '*Color.jpg' -o -iname '*Color.png' | head -n 1 | xargs -r -I{} cp "{}" assets/road_color.jpg
           find /tmp/road-texture -type f -iname '*NormalGL.jpg' -o -iname '*NormalGL.png' | head -n 1 | xargs -r -I{} cp "{}" assets/road_normal.jpg
           npm install --global gltfpack
-          for model in realistic_human road_worker hiker dog_walker apartment_block roadside_diner roadside_motel city_car city_street_lamp; do
+          for model in realistic_human road_worker hiker dog_walker city_building office_tower apartment_block roadside_diner roadside_motel city_car city_street_lamp; do
             gltfpack -i "assets/$model.glb" -o "/tmp/$model.compat.glb" -kn -km -ke
             mv "/tmp/$model.compat.glb" "assets/$model.glb"
           done
