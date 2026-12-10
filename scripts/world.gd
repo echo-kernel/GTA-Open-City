@@ -184,6 +184,7 @@ func generate_city() -> void:
 				var model := model_scene.instantiate() as Node3D
 				model.scale = Vector3.ONE * scale_factor
 				structure.add_child(model)
+				apply_visibility_range(model, 260.0)
 				var shape := CollisionShape3D.new()
 				var box_shape := BoxShape3D.new()
 				box_shape.size = dims * Vector3(0.88, 1.0, 0.88)
@@ -211,6 +212,7 @@ func create_player() -> void:
 		human.scale = Vector3.ONE * 0.95
 		human.rotation.y = PI
 		visual.add_child(human)
+		apply_visibility_range(human, 160.0)
 	var pivot := Node3D.new()
 	pivot.name = "CameraPivot"
 	pivot.position.y = 1.5
@@ -282,6 +284,7 @@ func create_ambient_population() -> void:
 			model.scale = Vector3.ONE * 0.95
 			model.rotation.y = PI
 			pedestrian.add_child(model)
+			apply_visibility_range(model, 85.0)
 			add_child(pedestrian)
 	if car_scene != null:
 		var traffic_route := PackedVector3Array([
@@ -301,3 +304,10 @@ func create_ambient_population() -> void:
 			var model := car_scene.instantiate() as Node3D
 			model.scale = Vector3.ONE * 2.1
 			traffic_car.add_child(model)
+			apply_visibility_range(model, 180.0)
+
+func apply_visibility_range(node: Node, max_distance: float) -> void:
+	if node is GeometryInstance3D:
+		(node as GeometryInstance3D).visibility_range_end = max_distance
+	for child in node.get_children():
+		apply_visibility_range(child, max_distance)
