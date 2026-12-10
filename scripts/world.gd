@@ -36,6 +36,7 @@ var wanted_level := 0
 var wanted_decay := 0.0
 var shop_locations: Array[Dictionary] = []
 var nearby_shop: Dictionary = {}
+var inventory := {"ammo": 0, "food": 0, "clothing": 0, "repair_kits": 0}
 
 func _ready() -> void:
 	load_game_assets()
@@ -74,6 +75,11 @@ func _process(_delta: float) -> void:
 		return
 	var driving := player.get("active_vehicle") != null
 	update_city_interactions(get_process_delta_time())
+	if Input.is_action_just_pressed("interact"):
+		if nearby_shop.size() > 0:
+			use_nearby_shop()
+		elif not driving and nearby_car:
+			player.call("enter_vehicle", car)
 	var actor_position: Vector3 = car.global_position if driving else player.global_position
 	if mission_index < mission_targets.size() and actor_position.distance_to(mission_targets[mission_index]) < 6.0:
 		mission_cash += 2500
@@ -97,14 +103,6 @@ func _process(_delta: float) -> void:
 	else:
 		var distance := roundi(player.global_position.distance_to(mission_targets[mission_index]))
 		message_label.text = "DELIVERY MISSION  •  GET IN THE CAR  •  %dm" % distance
-
-func _unhandled_input(event: InputEvent) -> void:
-	if not event.is_action_pressed("interact") or player == null:
-		return
-	if nearby_shop.size() > 0:
-		use_nearby_shop()
-	elif player.get("active_vehicle") == null and nearby_car:
-		player.call("enter_vehicle", car)
 
 func create_city_services() -> void:
 	shop_locations.clear()
