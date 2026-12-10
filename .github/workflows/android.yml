@@ -104,7 +104,7 @@ jobs:
           npm install --global gltfpack
           for model in realistic_human road_worker hiker dog_walker city_building office_tower apartment_block roadside_diner roadside_motel city_car city_street_lamp indian_police_car ambulance police_helicopter police_motorcycle city_bus military_truck; do
             case "$model" in
-              realistic_human|road_worker|hiker|dog_walker) gltfpack -i "assets/$model.glb" -o "/tmp/$model.compat.glb" -kn -km -ke ;;
+              realistic_human|road_worker|hiker|dog_walker) gltfpack -i "assets/$model.glb" -o "/tmp/$model.compat.glb" -noq -kn -km -ke ;;
               *) gltfpack -i "assets/$model.glb" -o "/tmp/$model.compat.glb" -si 0.85 -kn -km -ke ;;
             esac
             mv "/tmp/$model.compat.glb" "assets/$model.glb"
