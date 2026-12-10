@@ -428,7 +428,7 @@ func create_player() -> void:
 	player.name = "Player"
 	player.add_to_group("player")
 	player.set_script(PLAYER_SCRIPT)
-	player.position = Vector3(-5, 1.5, 0)
+	player.position = Vector3(-5, 0.1, 0)
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = 0.36
 	capsule.height = 1.8
@@ -560,7 +560,7 @@ func spawn_drivable_vehicle(asset_key: String, title: String, location: Vector3,
 	var box := BoxShape3D.new()
 	box.size = Vector3(maxf(bounds.size.x * 0.82, body_size.x * 0.8), maxf(bounds.size.y * 0.82, body_size.y * 0.8), maxf(bounds.size.z * 0.82, body_size.z * 0.8))
 	collision.shape = box
-	collision.position = bounds.position + bounds.size * 0.5
+	collision.position = Vector3(bounds.position.x + bounds.size.x * 0.5, box.size.y * 0.5, bounds.position.z + bounds.size.z * 0.5)
 	vehicle.add_child(collision)
 	var camera := Camera3D.new()
 	camera.name = "Camera3D"
