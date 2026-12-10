@@ -25,7 +25,7 @@ func _physics_process(delta: float) -> void:
 	velocity.z = -global_transform.basis.z.z * speed
 	move_and_slide()
 	if driver != null and Input.is_action_just_pressed("interact"):
-		driver.leave_vehicle()
+		driver.call("leave_vehicle")
 
 func set_driver(player: Node) -> void:
 	driver = player
