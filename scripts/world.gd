@@ -213,8 +213,8 @@ func generate_city() -> void:
 	var concrete := make_material(Color(0.42, 0.43, 0.42))
 	for i in range(-3, 4):
 		var lane_pos := float(i * 40)
-		add_road_surface(Vector3(0, -0.115, lane_pos), Vector2(320, 13))
-		add_road_surface(Vector3(lane_pos, -0.11, 0), Vector2(320, 13), PI / 2.0)
+		add_road_surface(Vector3(0, 0.025, lane_pos), Vector2(320, 13))
+		add_road_surface(Vector3(lane_pos, 0.025, 0), Vector2(320, 13), PI / 2.0)
 		for side in [-1, 1]:
 			add_box(self, Vector3(0, 0.02, lane_pos + side * 7.5), Vector3(320, 0.18, 1.0), concrete, true)
 			add_box(self, Vector3(lane_pos + side * 7.5, 0.02, 0), Vector3(1.0, 0.18, 320), concrete, true)
@@ -224,14 +224,14 @@ func generate_city() -> void:
 			mark_mesh.size = Vector3(3.2, 0.025, 0.13)
 			mark_mesh.material = make_material(Color(0.88, 0.84, 0.68), 0.7)
 			mark.mesh = mark_mesh
-			mark.position = Vector3(dash * 16.0, -0.035, lane_pos)
+			mark.position = Vector3(dash * 16.0, 0.045, lane_pos)
 			add_child(mark)
 			var cross_mark := MeshInstance3D.new()
 			var cross_mesh := BoxMesh.new()
 			cross_mesh.size = Vector3(3.2, 0.025, 0.13)
 			cross_mesh.material = mark_mesh.material
 			cross_mark.mesh = cross_mesh
-			cross_mark.position = Vector3(lane_pos, -0.035, dash * 16.0)
+			cross_mark.position = Vector3(lane_pos, 0.045, dash * 16.0)
 			cross_mark.rotation.y = PI / 2.0
 			add_child(cross_mark)
 	var rng := RandomNumberGenerator.new()
@@ -324,7 +324,7 @@ func create_car() -> void:
 	car = CharacterBody3D.new()
 	car.name = "SportsCar"
 	car.set_script(CAR_SCRIPT)
-	car.position = Vector3(3, -0.10, 0)
+	car.position = Vector3(3, 0.12, 0)
 	var body_shape := CollisionShape3D.new()
 	var box_shape := BoxShape3D.new()
 	box_shape.size = Vector3(2.16, 1.31, 4.9)
@@ -383,10 +383,10 @@ func create_ambient_population() -> void:
 			add_child(pedestrian)
 	if car_scene != null:
 		var traffic_route := PackedVector3Array([
-			Vector3(-120.0, -0.10, -80.0),
-			Vector3(120.0, -0.10, -80.0),
-			Vector3(120.0, -0.10, 80.0),
-			Vector3(-120.0, -0.10, 80.0)
+			Vector3(-120.0, 0.12, -80.0),
+			Vector3(120.0, 0.12, -80.0),
+			Vector3(120.0, 0.12, 80.0),
+			Vector3(-120.0, 0.12, 80.0)
 		])
 		for i in range(4):
 			var traffic_car := Node3D.new()
