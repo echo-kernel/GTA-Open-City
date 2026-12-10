@@ -9,15 +9,19 @@ const HUMAN_MODELS = [
 	"res://assets/hiker.glb",
 	"res://assets/dog_walker.glb"
 ]
-const CITY_BUILDING_MODEL = "res://assets/city_building.glb"
-const OFFICE_TOWER_MODEL = "res://assets/office_tower.glb"
+const BUILDING_MODELS = [
+	"res://assets/city_building.glb",
+	"res://assets/office_tower.glb",
+	"res://assets/apartment_block.glb",
+	"res://assets/roadside_diner.glb",
+	"res://assets/roadside_motel.glb"
+]
 const CAR_MODEL = "res://assets/city_car.glb"
 var player: CharacterBody3D
 var car: CharacterBody3D
 var message_label: Label
 var nearby_car := false
-var building_scene: PackedScene
-var tower_scene: PackedScene
+var building_scenes: Array[PackedScene] = []
 var human_scene: PackedScene
 var human_scenes: Array[PackedScene] = []
 var car_scene: PackedScene
@@ -38,10 +42,13 @@ func load_game_assets() -> void:
 		if loaded_human != null:
 			human_scenes.append(loaded_human)
 	human_scene = human_scenes[0] if not human_scenes.is_empty() else null
-	building_scene = load(CITY_BUILDING_MODEL) as PackedScene
-	tower_scene = load(OFFICE_TOWER_MODEL) as PackedScene
+	building_scenes.clear()
+	for model_path in BUILDING_MODELS:
+		var loaded_building := load(model_path) as PackedScene
+		if loaded_building != null:
+			building_scenes.append(loaded_building)
 	car_scene = load(CAR_MODEL) as PackedScene
-	if human_scene == null or building_scene == null or tower_scene == null or car_scene == null:
+	if human_scene == null or building_scenes.size() != BUILDING_MODELS.size() or car_scene == null:
 		push_error("Required realistic GLB game assets failed to import. Check the asset download and Godot import step.")
 
 func _process(_delta: float) -> void:
@@ -170,19 +177,36 @@ func generate_city() -> void:
 			var center := Vector3(x * 40 + 20, 0, z * 40 + 20)
 			add_box(self, center + Vector3(0, 0.12, 0), Vector3(32, 0.24, 32), concrete, false)
 			for n in range(2):
-				var use_tower := rng.randf() > 0.60
-				var model_scene := tower_scene if use_tower else building_scene
-				if model_scene == null:
+				if building_scenes.is_empty():
 					continue
+				var variant := rng.randi_range(0, building_scenes.size() - 1)
+				var model_scene := building_scenes[variant]
+				var scale_factor := 1.0
+				var dims := Vector3.ZERO
+				match variant:
+					0:
+						scale_factor = rng.randf_range(9.0, 12.0)
+						dims = Vector3(1.29, 1.88, 1.15) * scale_factor
+					1:
+						scale_factor = rng.randf_range(15.0, 19.0)
+						dims = Vector3(0.756, 1.9, 0.766) * scale_factor
+					2:
+						scale_factor = 0.45
+						dims = Vector3(30.24, 22.32, 17.3) * scale_factor
+					3:
+						scale_factor = 0.8
+						dims = Vector3(18.6, 4.81, 12.25) * scale_factor
+					4:
+						scale_factor = 0.35
+						dims = Vector3(40.65, 10.08, 20.14) * scale_factor
 				var structure := StaticBody3D.new()
-				structure.name = "RealisticBuilding" if not use_tower else "OfficeTower"
-				var scale_factor := rng.randf_range(9.0, 12.0) if not use_tower else rng.randf_range(15.0, 19.0)
-				var dims := Vector3(1.29, 1.88, 1.15) * scale_factor if not use_tower else Vector3(0.756, 1.9, 0.766) * scale_factor
+				structure.name = "CityBuilding_%02d" % variant
 				var offset := Vector3(rng.randf_range(-8.0, 8.0), dims.y * 0.5, rng.randf_range(-8.0, 8.0))
 				structure.position = center + offset
 				add_child(structure)
 				var model := model_scene.instantiate() as Node3D
 				model.scale = Vector3.ONE * scale_factor
+				model.rotation.y = float(rng.randi_range(0, 3)) * PI * 0.5
 				structure.add_child(model)
 				apply_visibility_range(model, 260.0)
 				var shape := CollisionShape3D.new()
