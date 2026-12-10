@@ -3,6 +3,7 @@ extends Node3D
 const PLAYER_SCRIPT = preload("res://scripts/player.gd")
 const CAR_SCRIPT = preload("res://scripts/car.gd")
 const HUD_SCRIPT = preload("res://scripts/touch_hud.gd")
+const HELICOPTER_SCRIPT = preload("res://scripts/helicopter.gd")
 const HUMAN_MODELS = [
 	"res://assets/realistic_human.glb",
 	"res://assets/road_worker.glb",
@@ -487,12 +488,28 @@ func create_service_vehicles() -> void:
 	spawn_drivable_vehicle("military", "Military Utility Truck", Vector3(-120, 0.15, 140), 2.5, Vector3(2.5, 2.2, 5.6), 26.0)
 	var helicopter_scene: PackedScene = emergency_scenes.get("helicopter")
 	if helicopter_scene != null:
-		var helicopter := helicopter_scene.instantiate() as Node3D
-		helicopter.name = "PoliceHelicopter_Display"
-		helicopter.scale = Vector3.ONE * 2.6
+		var helicopter := CharacterBody3D.new()
+		helicopter.name = "PoliceHelicopter"
+		helicopter.set_script(HELICOPTER_SCRIPT)
 		helicopter.position = Vector3(120, 0.8, 145)
+		var helicopter_collision := CollisionShape3D.new()
+		var helicopter_shape := BoxShape3D.new()
+		helicopter_shape.size = Vector3(3.5, 1.8, 7.0)
+		helicopter_collision.shape = helicopter_shape
+		helicopter_collision.position.y = 0.2
+		helicopter.add_child(helicopter_collision)
+		var helicopter_model := helicopter_scene.instantiate() as Node3D
+		helicopter_model.name = "DetailedVehicle"
+		helicopter_model.scale = Vector3.ONE * 2.6
+		helicopter.add_child(helicopter_model)
+		var helicopter_camera := Camera3D.new()
+		helicopter_camera.name = "Camera3D"
+		helicopter_camera.position = Vector3(0, 5.0, 10.0)
+		helicopter_camera.rotation_degrees = Vector3(-18, 0, 0)
+		helicopter.add_child(helicopter_camera)
 		add_child(helicopter)
-		apply_visibility_range(helicopter, 220.0)
+		driveable_vehicles.append(helicopter)
+		apply_visibility_range(helicopter_model, 240.0)
 
 func spawn_drivable_vehicle(asset_key: String, title: String, location: Vector3, model_scale: float, body_size: Vector3, vehicle_speed: float) -> void:
 	var vehicle_scene: PackedScene = emergency_scenes.get(asset_key)
