@@ -104,7 +104,7 @@ func _build_ui() -> void:
 	actions.anchor_bottom = 0.98
 	actions.add_theme_constant_override("separation", 8)
 	layer.add_child(actions)
-	_add_hold_button(actions, "JUMP", func(v: bool): if v and _on_ground(): player_vel.y = JUMP_SPEED)
+	_add_hold_button(actions, "JUMP", _jump_button)
 	_add_hold_button(actions, "JETPACK", func(v: bool): jet_held = v)
 	_add_hold_button(actions, "GRENADE", _grenade_button)
 	_add_hold_button(actions, "MELEE", _melee_button)
@@ -228,7 +228,14 @@ func _physics_process(delta: float) -> void:
 	queue_redraw()
 
 func _on_ground() -> bool:
-	return player_pos.y >= FLOOR_Y - 44.0 and player_vel.y >= 0.0
+	if player_vel.y < 0.0:
+		return false
+	if player_pos.y >= FLOOR_Y - 44.0:
+		return true
+	for platform in platforms:
+		if player_pos.x > platform.position.x - 25 and player_pos.x < platform.end.x + 25 and absf(player_pos.y + 44.0 - platform.position.y) < 3.0:
+			return true
+	return false
 
 func _move_actor(pos: Vector2, velocity: Vector2, delta: float, is_player: bool) -> void:
 	pos.x = clampf(pos.x + velocity.x * delta, 32.0, ARENA_WIDTH - 32.0)
@@ -299,6 +306,10 @@ func _update_projectiles(delta: float) -> void:
 			bullets.remove_at(i)
 		else:
 			bullets[i] = b
+
+func _jump_button(pressed: bool) -> void:
+	if pressed and _on_ground():
+		player_vel.y = JUMP_SPEED
 
 func _grenade_button(pressed: bool) -> void:
 	if pressed:
