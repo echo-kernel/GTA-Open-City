@@ -1,0 +1,368 @@
+extends Node2D
+
+const GRAVITY := 1550.0
+const PLAYER_SPEED := 390.0
+const JUMP_SPEED := -650.0
+const BULLET_SPEED := 1050.0
+const ARENA_WIDTH := 2200.0
+const FLOOR_Y := 620.0
+
+var player_pos := Vector2(180, 500)
+var player_vel := Vector2.ZERO
+var player_health := 100
+var jet_fuel := 100.0
+var facing := 1.0
+var move_axis := 0.0
+var aim_vector := Vector2(1, 0)
+var aim_active := false
+var fire_held := false
+var jet_held := false
+var grenade_count := 3
+var grenades: Array[Dictionary] = []
+var bullets: Array[Dictionary] = []
+var enemies: Array[Dictionary] = []
+var platforms: Array[Rect2] = []
+var score := 0
+var wave := 1
+var fire_cooldown := 0.0
+var grenade_cooldown := 0.0
+var invulnerability := 0.0
+var camera_x := 0.0
+var status_label: Label
+var health_bar: ProgressBar
+var fuel_bar: ProgressBar
+var left_stick: Control
+var right_stick: Control
+var match_over := false
+
+func _ready() -> void:
+	get_viewport().size_changed.connect(_layout_changed)
+	_build_arena()
+	_build_ui()
+	_spawn_wave()
+	_layout_changed()
+	queue_redraw()
+
+func _build_arena() -> void:
+	platforms = [
+		Rect2(0, FLOOR_Y, ARENA_WIDTH, 100),
+		Rect2(280, 485, 300, 22),
+		Rect2(760, 390, 330, 22),
+		Rect2(1260, 480, 320, 22),
+		Rect2(1740, 365, 280, 22),
+		Rect2(940, 545, 210, 18)
+	]
+
+func _build_ui() -> void:
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	var top := HBoxContainer.new()
+	top.anchor_left = 0.02
+	top.anchor_top = 0.02
+	top.anchor_right = 0.98
+	top.anchor_bottom = 0.12
+	top.add_theme_constant_override("separation", 12)
+	layer.add_child(top)
+	status_label = Label.new()
+	status_label.text = "ARENA • WAVE 1 • SCORE 0"
+	status_label.add_theme_font_size_override("font_size", 22)
+	status_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(status_label)
+	var back := Button.new()
+	back.text = "BACK TO CITY"
+	back.custom_minimum_size = Vector2(150, 48)
+	back.pressed.connect(func(): get_tree().change_scene_to_file("res://Main.tscn"))
+	top.add_child(back)
+	var bars := HBoxContainer.new()
+	bars.anchor_left = 0.02
+	bars.anchor_top = 0.13
+	bars.anchor_right = 0.45
+	bars.anchor_bottom = 0.19
+	layer.add_child(bars)
+	var hp_label := Label.new()
+	hp_label.text = "HP"
+	bars.add_child(hp_label)
+	health_bar = ProgressBar.new()
+	health_bar.max_value = 100
+	health_bar.value = 100
+	health_bar.custom_minimum_size = Vector2(180, 18)
+	bars.add_child(health_bar)
+	var fuel_label := Label.new()
+	fuel_label.text = "JET"
+	bars.add_child(fuel_label)
+	fuel_bar = ProgressBar.new()
+	fuel_bar.max_value = 100
+	fuel_bar.value = 100
+	fuel_bar.custom_minimum_size = Vector2(130, 18)
+	bars.add_child(fuel_bar)
+	left_stick = _make_stick("MOVE", Vector2(0.02, 0.62), Vector2(0.30, 0.98), layer, false)
+	right_stick = _make_stick("AIM / FIRE", Vector2(0.70, 0.62), Vector2(0.98, 0.98), layer, true)
+	var actions := HBoxContainer.new()
+	actions.anchor_left = 0.39
+	actions.anchor_top = 0.82
+	actions.anchor_right = 0.67
+	actions.anchor_bottom = 0.98
+	actions.add_theme_constant_override("separation", 8)
+	layer.add_child(actions)
+	_add_hold_button(actions, "JETPACK", func(v: bool): jet_held = v)
+	_add_hold_button(actions, "GRENADE", func(v: bool): if v: _throw_grenade())
+	_add_hold_button(actions, "MELEE", func(v: bool): if v: _melee())
+
+func _make_stick(title: String, a: Vector2, b: Vector2, layer: CanvasLayer, is_aim: bool) -> Control:
+	var pad := Control.new()
+	pad.name = title.replace(" ", "")
+	pad.anchor_left = a.x
+	pad.anchor_top = a.y
+	pad.anchor_right = b.x
+	pad.anchor_bottom = b.y
+	pad.mouse_filter = Control.MOUSE_FILTER_STOP
+	pad.draw.connect(func():
+		var c := pad.size * 0.5
+		var r := minf(pad.size.x, pad.size.y) * 0.32
+		pad.draw_circle(c, r + 10, Color(0.02, 0.05, 0.09, 0.52))
+		pad.draw_arc(c, r + 10, 0, TAU, 48, Color(0.2, 0.72, 0.88, 0.85), 3)
+		var v := aim_vector if is_aim else Vector2(move_axis, 0)
+		pad.draw_circle(c + v * r, r * 0.42, Color(0.22, 0.68, 0.84, 0.95))
+	)
+	pad.gui_input.connect(func(event: InputEvent):
+		if event is InputEventScreenTouch:
+			if event.pressed:
+				pad.set_meta("active", true)
+				_update_stick(pad, event.position, is_aim)
+			else:
+				pad.set_meta("active", false)
+				if is_aim:
+					aim_active = false
+					fire_held = false
+				else:
+					move_axis = 0
+			elif event is InputEventScreenDrag and bool(pad.get_meta("active", false)):
+				_update_stick(pad, event.position, is_aim)
+			elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+				pad.set_meta("active", event.pressed)
+				if not event.pressed:
+					if is_aim:
+						aim_active = false
+						fire_held = false
+					else:
+						move_axis = 0
+			elif event is InputEventMouseMotion and bool(pad.get_meta("active", false)):
+				_update_stick(pad, event.position, is_aim)
+		pad.queue_redraw()
+	)
+	layer.add_child(pad)
+	return pad
+
+func _update_stick(pad: Control, p: Vector2, is_aim: bool) -> void:
+	var v := (p - pad.size * 0.5) / (minf(pad.size.x, pad.size.y) * 0.32)
+	if v.length() > 1.0:
+		v = v.normalized()
+	if is_aim:
+		if v.length() > 0.16:
+			aim_vector = v.normalized()
+			aim_active = true
+			fire_held = true
+	else:
+		move_axis = v.x
+		if absf(move_axis) > 0.12:
+			facing = signf(move_axis)
+	pad.queue_redraw()
+
+func _add_hold_button(parent: Control, caption: String, callback: Callable) -> void:
+	var button := Button.new()
+	button.text = caption
+	button.custom_minimum_size = Vector2(94, 58)
+	button.focus_mode = Control.FOCUS_NONE
+	button.button_down.connect(func(): callback.call(true))
+	button.button_up.connect(func(): callback.call(false))
+	parent.add_child(button)
+
+func _layout_changed() -> void:
+	queue_redraw()
+
+func _spawn_wave() -> void:
+	enemies.clear()
+	var count := mini(3 + wave, 10)
+	for i in range(count):
+		enemies.append({"pos": Vector2(700 + i * 145, FLOOR_Y - 44), "vel": Vector2.ZERO, "hp": 60 + wave * 5, "cool": randf_range(0.4, 1.4), "facing": -1.0})
+
+func _physics_process(delta: float) -> void:
+	if match_over:
+		return
+	fire_cooldown = maxf(0.0, fire_cooldown - delta)
+	grenade_cooldown = maxf(0.0, grenade_cooldown - delta)
+	invulnerability = maxf(0.0, invulnerability - delta)
+	var keyboard_axis := Input.get_axis("ui_left", "ui_right")
+	var axis := move_axis if absf(move_axis) > 0.05 else keyboard_axis
+	player_vel.x = axis * PLAYER_SPEED
+	if absf(axis) > 0.05:
+		facing = signf(axis)
+	player_vel.y += GRAVITY * delta
+	if Input.is_action_just_pressed("ui_accept") and _on_ground():
+		player_vel.y = JUMP_SPEED
+	if jet_held or Input.is_action_pressed("ui_up"):
+		if jet_fuel > 0.0:
+			player_vel.y = move_toward(player_vel.y, -440.0, 1250.0 * delta)
+			jet_fuel = maxf(0.0, jet_fuel - 36.0 * delta)
+	else:
+		jet_fuel = minf(100.0, jet_fuel + 14.0 * delta)
+	_move_actor(player_pos, player_vel, delta, true)
+	if fire_held or Input.is_action_pressed("ui_select"):
+		if fire_cooldown <= 0.0:
+			_fire_bullet(player_pos + Vector2(0, -24), aim_vector if aim_active else Vector2(facing, 0))
+			fire_cooldown = 0.13
+	_update_enemies(delta)
+	_update_projectiles(delta)
+	_update_grenades(delta)
+	camera_x = clampf(player_pos.x - get_viewport_rect().size.x * 0.5, 0.0, ARENA_WIDTH - get_viewport_rect().size.x)
+	if enemies.is_empty():
+		wave += 1
+		_spawn_wave()
+	if player_health <= 0:
+		match_over = true
+		status_label.text = "YOU WERE ELIMINATED • SCORE %d • TAP BACK TO CITY" % score
+	health_bar.value = player_health
+	fuel_bar.value = jet_fuel
+	status_label.text = "ARENA • WAVE %d • SCORE %d • GRENADES %d" % [wave, score, grenade_count]
+	queue_redraw()
+
+func _on_ground() -> bool:
+	return player_pos.y >= FLOOR_Y - 44.0 and player_vel.y >= 0.0
+
+func _move_actor(pos: Vector2, velocity: Vector2, delta: float, is_player: bool) -> void:
+	pos.x = clampf(pos.x + velocity.x * delta, 32.0, ARENA_WIDTH - 32.0)
+	pos.y += velocity.y * delta
+	var landed := false
+	for platform in platforms:
+		if pos.x > platform.position.x - 25 and pos.x < platform.end.x + 25:
+			if pos.y + 44 >= platform.position.y and pos.y + 44 - velocity.y * delta <= platform.position.y and velocity.y >= 0:
+				pos.y = platform.position.y - 44
+				velocity.y = 0
+				landed = true
+	if pos.y > FLOOR_Y - 44:
+		pos.y = FLOOR_Y - 44
+		velocity.y = 0
+		landed = true
+	if is_player:
+		player_pos = pos
+		player_vel = velocity
+
+func _update_enemies(delta: float) -> void:
+	for e in enemies:
+		var p: Vector2 = e.pos
+		var dir := signf(player_pos.x - p.x)
+		if absf(player_pos.x - p.x) > 65:
+			e.vel.x = dir * (105.0 + wave * 5.0)
+		else:
+			e.vel.x = 0.0
+		if absf(player_pos.y - p.y) > 90 and p.y >= FLOOR_Y - 44:
+			e.vel.y = -590.0
+		e.vel.y += GRAVITY * delta
+		p.x += e.vel.x * delta
+		p.y += e.vel.y * delta
+		if p.y > FLOOR_Y - 44:
+			p.y = FLOOR_Y - 44
+			e.vel.y = 0
+		e.pos = p
+		e.facing = dir
+		e.cool -= delta
+		if e.cool <= 0 and absf(player_pos.x - p.x) < 780:
+			var direction := (player_pos - p + Vector2(0, -15)).normalized()
+			bullets.append({"pos": p + Vector2(0, -20), "vel": direction * 590.0, "enemy": true, "life": 2.4})
+			e.cool = randf_range(1.0, 1.8)
+
+func _fire_bullet(origin: Vector2, direction: Vector2) -> void:
+	if direction.length() < 0.1:
+		direction = Vector2(facing, 0)
+	bullets.append({"pos": origin, "vel": direction.normalized() * BULLET_SPEED, "enemy": false, "life": 1.5})
+
+func _update_projectiles(delta: float) -> void:
+	for i in range(bullets.size() - 1, -1, -1):
+		var b := bullets[i]
+		b.pos += b.vel * delta
+		b.life -= delta
+		if not b.enemy:
+			for j in range(enemies.size() - 1, -1, -1):
+				if b.pos.distance_to(enemies[j].pos + Vector2(0, -15)) < 38:
+					enemies[j].hp -= 25
+					b.life = 0
+					if enemies[j].hp <= 0:
+						enemies.remove_at(j)
+						score += 100
+					break
+		elif b.pos.distance_to(player_pos + Vector2(0, -15)) < 38 and invulnerability <= 0:
+				player_health = maxi(0, player_health - 8)
+				invulnerability = 0.24
+				b.life = 0
+		if b.life <= 0 or b.pos.x < camera_x - 150 or b.pos.x > camera_x + get_viewport_rect().size.x + 150:
+			bullets.remove_at(i)
+		else:
+			bullets[i] = b
+
+func _throw_grenade() -> void:
+	if grenade_count <= 0 or grenade_cooldown > 0:
+		return
+	grenade_count -= 1
+	grenade_cooldown = 0.55
+	grenades.append({"pos": player_pos + Vector2(facing * 24, -28), "vel": Vector2(facing * 430, -540), "time": 1.15})
+
+func _update_grenades(delta: float) -> void:
+	for i in range(grenades.size() - 1, -1, -1):
+		var g := grenades[i]
+		g.vel.y += GRAVITY * delta
+		g.pos += g.vel * delta
+		g.time -= delta
+		if g.pos.y > FLOOR_Y - 12:
+			g.pos.y = FLOOR_Y - 12
+			g.vel.y *= -0.38
+		if g.time <= 0:
+			for j in range(enemies.size() - 1, -1, -1):
+				if g.pos.distance_to(enemies[j].pos) < 190:
+					enemies[j].hp -= 100
+					if enemies[j].hp <= 0:
+						enemies.remove_at(j)
+						score += 100
+			grenades.remove_at(i)
+		else:
+			grenades[i] = g
+
+func _melee() -> void:
+	for i in range(enemies.size() - 1, -1, -1):
+		if enemies[i].pos.distance_to(player_pos + Vector2(facing * 42, 0)) < 78:
+			enemies[i].hp -= 45
+			if enemies[i].hp <= 0:
+				enemies.remove_at(i)
+				score += 100
+
+func _draw() -> void:
+	var view := get_viewport_rect().size
+	draw_rect(Rect2(camera_x, 0, view.x, view.y), Color(0.055, 0.09, 0.16))
+	for i in range(18):
+		var x := camera_x + float(i) * 150.0 + 20
+		draw_circle(Vector2(x, 125 + sin(float(i) * 1.7) * 30), 42 + float(i % 3) * 12, Color(0.09, 0.15, 0.23, 0.8))
+	for platform in platforms:
+		draw_rect(platform, Color(0.22, 0.28, 0.34))
+		draw_rect(Rect2(platform.position, Vector2(platform.size.x, 7)), Color(0.2, 0.78, 0.76))
+	for e in enemies:
+		_draw_fighter(e.pos, float(e.facing), Color(0.88, 0.28, 0.24), int(e.hp))
+	_draw_fighter(player_pos, facing, Color(0.18, 0.68, 0.95), player_health, invulnerability > 0)
+	for b in bullets:
+		draw_circle(b.pos, 5, Color(1.0, 0.83, 0.35) if not b.enemy else Color(1.0, 0.3, 0.25))
+	for g in grenades:
+		draw_circle(g.pos, 9, Color(0.35, 0.88, 0.35))
+	if match_over:
+		draw_rect(Rect2(camera_x, 0, view.x, view.y), Color(0.01, 0.02, 0.04, 0.68))
+
+func _draw_fighter(p: Vector2, direction: float, tint: Color, hp: int, flashing := false) -> void:
+	var c := tint if not flashing or Engine.get_process_frames() % 4 < 2 else Color.WHITE
+	draw_circle(p + Vector2(0, -31), 13, Color(0.94, 0.73, 0.54))
+	draw_rect(Rect2(p + Vector2(-13, -19), Vector2(26, 32)), c)
+	draw_line(p + Vector2(direction * 8, -10), p + Vector2(direction * 38, -18), Color(0.1, 0.12, 0.16), 7)
+	draw_line(p + Vector2(-8, 10), p + Vector2(-12, 41), Color(0.08, 0.1, 0.14), 7)
+	draw_line(p + Vector2(8, 10), p + Vector2(12, 41), Color(0.08, 0.1, 0.14), 7)
+	draw_rect(Rect2(p + Vector2(-18, -55), Vector2(36, 4)), Color(0.12, 0.12, 0.14))
+	draw_rect(Rect2(p + Vector2(-18, -55), Vector2(36 * clampf(float(hp) / 100.0, 0, 1), 4)), Color(0.2, 0.9, 0.4))
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+		get_tree().change_scene_to_file("res://Main.tscn")
