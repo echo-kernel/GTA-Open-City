@@ -3,7 +3,12 @@ extends Node3D
 const PLAYER_SCRIPT = preload("res://scripts/player.gd")
 const CAR_SCRIPT = preload("res://scripts/car.gd")
 const HUD_SCRIPT = preload("res://scripts/touch_hud.gd")
-const HUMAN_MODEL = "res://assets/realistic_human.glb"
+const HUMAN_MODELS = [
+	"res://assets/realistic_human.glb",
+	"res://assets/road_worker.glb",
+	"res://assets/hiker.glb",
+	"res://assets/dog_walker.glb"
+]
 const CITY_BUILDING_MODEL = "res://assets/city_building.glb"
 const OFFICE_TOWER_MODEL = "res://assets/office_tower.glb"
 const CAR_MODEL = "res://assets/city_car.glb"
@@ -14,6 +19,7 @@ var nearby_car := false
 var building_scene: PackedScene
 var tower_scene: PackedScene
 var human_scene: PackedScene
+var human_scenes: Array[PackedScene] = []
 var car_scene: PackedScene
 
 func _ready() -> void:
@@ -26,7 +32,12 @@ func _ready() -> void:
 	create_hud()
 
 func load_game_assets() -> void:
-	human_scene = load(HUMAN_MODEL) as PackedScene
+	human_scenes.clear()
+	for model_path in HUMAN_MODELS:
+		var loaded_human := load(model_path) as PackedScene
+		if loaded_human != null:
+			human_scenes.append(loaded_human)
+	human_scene = human_scenes[0] if not human_scenes.is_empty() else null
 	building_scene = load(CITY_BUILDING_MODEL) as PackedScene
 	tower_scene = load(OFFICE_TOWER_MODEL) as PackedScene
 	car_scene = load(CAR_MODEL) as PackedScene
@@ -199,6 +210,7 @@ func create_player() -> void:
 		var human := human_scene.instantiate() as Node3D
 		human.name = "RealisticHuman"
 		human.scale = Vector3.ONE * 0.95
+		human.rotation.y = PI
 		visual.add_child(human)
 	var pivot := Node3D.new()
 	pivot.name = "CameraPivot"
@@ -252,7 +264,7 @@ func create_ambient_population() -> void:
 		for i in range(6):
 			var lane := float(i % 3)
 			var row := float(i / 3)
-			var start := Vector3(-17.0 + lane * 12.0, 0.0, 11.0 + row * 3.0)
+			var start := Vector3(-17.0 + lane * 12.0, 0.25, 11.0 + row * 3.0)
 			var route := PackedVector3Array([
 				start,
 				start + Vector3(7.0, 0.0, 0.0),
@@ -265,16 +277,18 @@ func create_ambient_population() -> void:
 			pedestrian.set("movement_route", route)
 			pedestrian.set("move_speed", 1.15)
 			pedestrian.set("start_index", 0)
-			var model := human_scene.instantiate() as Node3D
+			var chosen_scene := human_scenes[i % human_scenes.size()]
+			var model := chosen_scene.instantiate() as Node3D
 			model.scale = Vector3.ONE * 0.95
+			model.rotation.y = PI
 			pedestrian.add_child(model)
 			add_child(pedestrian)
 	if car_scene != null:
 		var traffic_route := PackedVector3Array([
-			Vector3(-120.0, 0.0, -80.0),
-			Vector3(120.0, 0.0, -80.0),
-			Vector3(120.0, 0.0, 80.0),
-			Vector3(-120.0, 0.0, 80.0)
+			Vector3(-120.0, -0.10, -80.0),
+			Vector3(120.0, -0.10, -80.0),
+			Vector3(120.0, -0.10, 80.0),
+			Vector3(-120.0, -0.10, 80.0)
 		])
 		for i in range(4):
 			var traffic_car := Node3D.new()
