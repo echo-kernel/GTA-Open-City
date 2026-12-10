@@ -439,14 +439,14 @@ func create_player() -> void:
 	var visual := Node3D.new()
 	visual.name = "Visual"
 	player.add_child(visual)
+	var human_model: Node3D
 	if human_scene != null:
-		var human := human_scene.instantiate() as Node3D
-		human.name = "RealisticHuman"
-		human.scale = Vector3.ONE * 0.95
-		human.rotation.y = PI
-		visual.add_child(human)
-		place_model_on_ground(human)
-		apply_visibility_range(human, 160.0)
+		human_model = human_scene.instantiate() as Node3D
+		human_model.name = "RealisticHuman"
+		human_model.scale = Vector3.ONE * 0.95
+		human_model.rotation.y = PI
+		visual.add_child(human_model)
+		apply_visibility_range(human_model, 160.0)
 	var pivot := Node3D.new()
 	pivot.name = "CameraPivot"
 	pivot.position.y = 1.5
@@ -463,6 +463,8 @@ func create_player() -> void:
 	player.set("camera_pivot", pivot)
 	player.set("camera", camera)
 	add_child(player)
+	if human_model != null:
+		place_model_on_ground(human_model)
 
 func create_car() -> void:
 	car = CharacterBody3D.new()
@@ -481,7 +483,6 @@ func create_car() -> void:
 		vehicle_model.scale = Vector3.ONE
 		vehicle_model.rotation.y = PI
 		car.add_child(vehicle_model)
-		place_model_on_ground(vehicle_model)
 	var cam := Camera3D.new()
 	cam.name = "Camera3D"
 	cam.position = Vector3(0, 3.3, 7.5)
@@ -489,6 +490,8 @@ func create_car() -> void:
 	cam.current = false
 	car.add_child(cam)
 	add_child(car)
+	if car_scene != null:
+		place_model_on_ground(vehicle_model)
 	driveable_vehicles.append(car)
 
 func create_hud() -> void:
@@ -531,6 +534,7 @@ func create_service_vehicles() -> void:
 		helicopter_camera.rotation_degrees = Vector3(-18, 0, 0)
 		helicopter.add_child(helicopter_camera)
 		add_child(helicopter)
+		place_model_on_ground(helicopter_model)
 		driveable_vehicles.append(helicopter)
 		apply_visibility_range(helicopter_model, 240.0)
 
@@ -555,6 +559,7 @@ func spawn_drivable_vehicle(asset_key: String, title: String, location: Vector3,
 	model.scale = Vector3.ONE * model_scale
 	model.rotation.y = PI
 	vehicle.add_child(model)
+	add_child(vehicle)
 	var bounds := place_model_on_ground(model)
 	var collision := CollisionShape3D.new()
 	var box := BoxShape3D.new()
@@ -568,7 +573,6 @@ func spawn_drivable_vehicle(asset_key: String, title: String, location: Vector3,
 	camera.rotation_degrees = Vector3(-14, 0, 0)
 	camera.current = false
 	vehicle.add_child(camera)
-	add_child(vehicle)
 	driveable_vehicles.append(vehicle)
 	apply_visibility_range(model, 220.0)
 
@@ -615,9 +619,9 @@ func create_ambient_population() -> void:
 			model.scale = Vector3.ONE * 0.95
 			model.rotation.y = PI
 			pedestrian.add_child(model)
-			place_model_on_ground(model)
 			apply_visibility_range(model, 85.0)
 			add_child(pedestrian)
+			place_model_on_ground(model)
 	if car_scene != null:
 		var traffic_route := PackedVector3Array([
 			Vector3(-120.0, 0.12, -80.0),
@@ -636,9 +640,9 @@ func create_ambient_population() -> void:
 			model.scale = Vector3.ONE
 			model.rotation.y = PI
 			traffic_car.add_child(model)
-			place_model_on_ground(model)
 			apply_visibility_range(model, 180.0)
 			add_child(traffic_car)
+			place_model_on_ground(model)
 
 func place_model_on_ground(model: Node3D) -> AABB:
 	var bounds := get_model_bounds(model)
