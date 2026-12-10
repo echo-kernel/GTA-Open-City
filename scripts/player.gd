@@ -13,11 +13,13 @@ var walk_animation := ""
 var run_animation := ""
 var active_animation := ""
 @onready var camera_pivot: Node3D = $CameraPivot
-@onready var camera: Camera3D = $CameraPivot/SpringArm3D/Camera3D
+@onready var camera: Camera3D = find_child("Camera3D", true, false) as Camera3D
 @onready var visual: Node3D = $Visual
 
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	if camera == null:
+		push_error("Player camera node was not found in the generated player rig.")
 	setup_character_animations()
 
 func _unhandled_input(event: InputEvent) -> void:
