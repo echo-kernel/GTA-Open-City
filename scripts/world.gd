@@ -271,9 +271,12 @@ func create_player() -> void:
 	arm.position.y = 0.2
 	pivot.add_child(arm)
 	var camera := Camera3D.new()
+	camera.name = "PlayerCamera"
 	camera.current = true
 	camera.fov = 72
 	arm.add_child(camera)
+	player.set("camera_pivot", pivot)
+	player.set("camera", camera)
 	add_child(player)
 
 func create_car() -> void:
