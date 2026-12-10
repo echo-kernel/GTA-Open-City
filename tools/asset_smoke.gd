@@ -28,6 +28,11 @@ func _initialize() -> void:
 			push_error("ASSET_SMOKE_FAILED: could not instantiate " + path)
 			failed = true
 			continue
+		if path == "res://assets/city_car.glb":
+			for part_name in ["wheel_FL", "wheel_FR", "wheel_RL", "wheel_RR", "steer_FL", "steer_FR"]:
+				if find_named_node(instance, part_name) == null:
+					push_error("ASSET_SMOKE_FAILED: missing car part " + part_name)
+					failed = true
 		if path in HUMAN_PATHS:
 			var animation_player := find_animation_player(instance)
 			if animation_player == null:
@@ -50,6 +55,15 @@ func find_animation_player(node: Node) -> AnimationPlayer:
 		return node as AnimationPlayer
 	for child in node.get_children():
 		var found := find_animation_player(child)
+		if found != null:
+			return found
+	return null
+
+func find_named_node(node: Node, target_name: String) -> Node:
+	if node.name == target_name:
+		return node
+	for child in node.get_children():
+		var found := find_named_node(child, target_name)
 		if found != null:
 			return found
 	return null
