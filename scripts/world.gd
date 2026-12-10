@@ -478,6 +478,53 @@ func create_hud() -> void:
 	message_label.add_theme_font_size_override("font_size", 22)
 	hud.add_child(message_label)
 
+
+func create_service_vehicles() -> void:
+	spawn_drivable_vehicle("police", "Indian Police SUV", Vector3(-120, 0.15, -98), 2.4, Vector3(2.3, 1.35, 4.8), 30.0)
+	spawn_drivable_vehicle("ambulance", "Ambulance", Vector3(120, 0.15, -94), 2.5, Vector3(2.4, 1.8, 5.5), 24.0)
+	spawn_drivable_vehicle("motorcycle", "Police Motorcycle", Vector3(-108, 0.15, -120), 2.2, Vector3(0.95, 1.2, 2.5), 34.0)
+	spawn_drivable_vehicle("bus", "City Bus", Vector3(42, 0.15, 80), 4.2, Vector3(2.7, 3.4, 10.0), 18.0)
+	spawn_drivable_vehicle("military", "Military Utility Truck", Vector3(-120, 0.15, 140), 2.5, Vector3(2.5, 2.2, 5.6), 26.0)
+	var helicopter_scene: PackedScene = emergency_scenes.get("helicopter")
+	if helicopter_scene != null:
+		var helicopter := helicopter_scene.instantiate() as Node3D
+		helicopter.name = "PoliceHelicopter_Display"
+		helicopter.scale = Vector3.ONE * 2.6
+		helicopter.position = Vector3(120, 0.8, 145)
+		add_child(helicopter)
+		apply_visibility_range(helicopter, 220.0)
+
+func spawn_drivable_vehicle(asset_key: String, title: String, location: Vector3, model_scale: float, body_size: Vector3, vehicle_speed: float) -> void:
+	var vehicle_scene: PackedScene = emergency_scenes.get(asset_key)
+	if vehicle_scene == null:
+		push_warning("Missing vehicle asset: " + asset_key)
+		return
+	var vehicle := CharacterBody3D.new()
+	vehicle.name = title.replace(" ", "_")
+	vehicle.set_script(CAR_SCRIPT)
+	vehicle.position = location
+	vehicle.set("max_speed", vehicle_speed)
+	var collision := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = body_size
+	collision.shape = box
+	collision.position.y = body_size.y * 0.5
+	vehicle.add_child(collision)
+	var model := vehicle_scene.instantiate() as Node3D
+	model.name = "DetailedVehicle"
+	model.scale = Vector3.ONE * model_scale
+	model.rotation.y = PI
+	vehicle.add_child(model)
+	var camera := Camera3D.new()
+	camera.name = "Camera3D"
+	camera.position = Vector3(0, body_size.y + 2.0, body_size.z * 1.5)
+	camera.rotation_degrees = Vector3(-14, 0, 0)
+	camera.current = false
+	vehicle.add_child(camera)
+	add_child(vehicle)
+	driveable_vehicles.append(vehicle)
+	apply_visibility_range(model, 220.0)
+
 func create_ambient_population() -> void:
 	var actor_script = preload("res://scripts/ambient_actor.gd")
 	if human_scene != null:
