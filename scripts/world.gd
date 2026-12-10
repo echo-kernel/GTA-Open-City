@@ -112,7 +112,6 @@ func _process(_delta: float) -> void:
 			update_mission_marker()
 		else:
 			mission_marker.visible = false
-	nearby_car = not driving and player.global_position.distance_to(car.global_position) < 5.0
 	if nearby_shop.size() > 0:
 		message_label.text = "TAP INTERACT  •  %s  •  $%d  •  WALLET $%d" % [nearby_shop["title"], nearby_shop["price"], wallet]
 	elif mission_index >= mission_targets.size():
@@ -196,11 +195,6 @@ func update_city_interactions(delta: float) -> void:
 		if distance < 11.0 and distance < nearest_distance:
 			nearest_distance = distance
 			nearby_shop = shop
-	if wanted_level > 0:
-		wanted_decay += delta
-		if wanted_decay >= 35.0:
-			wanted_decay = 0.0
-			wanted_level = maxi(0, wanted_level - 1)
 
 func use_nearby_shop() -> void:
 	var price: int = nearby_shop["price"]
