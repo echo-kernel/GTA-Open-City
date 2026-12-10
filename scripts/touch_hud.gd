@@ -1,41 +1,89 @@
 extends CanvasLayer
 
-var joystick_origin := Vector2.ZERO
 var joystick_value := Vector2.ZERO
 var joystick_active := false
-var joystick_radius := 66.0
 var joystick: Control
+var foot_actions: HBoxContainer
+var driving_controls: HBoxContainer
+var steering_controls: HBoxContainer
+var driving_mode := false
 
 func _ready() -> void:
 	joystick = Control.new()
 	joystick.name = "MovementJoystick"
-	joystick.anchor_left = 0.025
-	joystick.anchor_top = 0.67
-	joystick.anchor_right = 0.30
+	joystick.anchor_left = 0.02
+	joystick.anchor_top = 0.60
+	joystick.anchor_right = 0.29
 	joystick.anchor_bottom = 0.98
 	joystick.mouse_filter = Control.MOUSE_FILTER_STOP
 	joystick.draw.connect(_draw_joystick)
 	joystick.gui_input.connect(_on_joystick_input)
 	add_child(joystick)
-	var actions := HBoxContainer.new()
-	actions.anchor_left = 0.68
-	actions.anchor_top = 0.78
-	actions.anchor_right = 0.98
-	actions.anchor_bottom = 0.98
-	actions.add_theme_constant_override("separation", 12)
-	add_child(actions)
-	add_action_button(actions, "RUN", "sprint", Vector2(105, 68))
-	add_action_button(actions, "JUMP", "jump", Vector2(105, 68))
-	add_action_button(actions, "ENTER / EXIT", "interact", Vector2(120, 68))
+
+	foot_actions = HBoxContainer.new()
+	foot_actions.name = "FootActions"
+	foot_actions.anchor_left = 0.64
+	foot_actions.anchor_top = 0.82
+	foot_actions.anchor_right = 0.99
+	foot_actions.anchor_bottom = 0.99
+	foot_actions.add_theme_constant_override("separation", 8)
+	add_child(foot_actions)
+	add_action_button(foot_actions, "RUN", "sprint", Vector2(78, 58))
+	add_action_button(foot_actions, "JUMP", "jump", Vector2(78, 58))
+	add_action_button(foot_actions, "ENTER", "interact", Vector2(78, 58))
+
+	steering_controls = HBoxContainer.new()
+	steering_controls.name = "SteeringControls"
+	steering_controls.anchor_left = 0.02
+	steering_controls.anchor_top = 0.82
+	steering_controls.anchor_right = 0.31
+	steering_controls.anchor_bottom = 0.99
+	steering_controls.add_theme_constant_override("separation", 8)
+	add_child(steering_controls)
+	add_action_button(steering_controls, "◀", "move_left", Vector2(68, 64))
+	add_action_button(steering_controls, "▶", "move_right", Vector2(68, 64))
+
+	driving_controls = HBoxContainer.new()
+	driving_controls.name = "DrivingControls"
+	driving_controls.anchor_left = 0.60
+	driving_controls.anchor_top = 0.78
+	driving_controls.anchor_right = 0.99
+	driving_controls.anchor_bottom = 0.99
+	driving_controls.add_theme_constant_override("separation", 8)
+	add_child(driving_controls)
+	add_action_button(driving_controls, "BRAKE", "move_back", Vector2(78, 64))
+	add_action_button(driving_controls, "GAS", "move_forward", Vector2(78, 64))
+	add_action_button(driving_controls, "EXIT", "interact", Vector2(78, 64))
+	steering_controls.visible = false
+	driving_controls.visible = false
+
+func _process(_delta: float) -> void:
+	var player := get_tree().get_first_node_in_group("player")
+	var active_vehicle: Node = player.get("active_vehicle") if player != null else null
+	var now_driving := active_vehicle != null
+	if now_driving != driving_mode:
+		driving_mode = now_driving
+		joystick_active = false
+		joystick_value = Vector2.ZERO
+		_release_movement_actions()
+		joystick.queue_redraw()
+	joystick.visible = not driving_mode
+	foot_actions.visible = not driving_mode
+	steering_controls.visible = driving_mode
+	driving_controls.visible = driving_mode
+
+func _release_movement_actions() -> void:
+	for action in ["move_left", "move_right", "move_forward", "move_back", "sprint", "jump"]:
+		Input.action_release(action)
 
 func _draw_joystick() -> void:
 	var center := joystick.size * 0.5
-	var radius := minf(joystick.size.x, joystick.size.y) * 0.34
-	joystick.draw_circle(center, radius + 13.0, Color(0.025, 0.045, 0.075, 0.62))
-	joystick.draw_arc(center, radius + 13.0, 0.0, TAU, 64, Color(0.32, 0.55, 0.68, 0.8), 2.0)
-	joystick.draw_circle(center, radius, Color(0.12, 0.20, 0.28, 0.48))
+	var radius := minf(joystick.size.x, joystick.size.y) * 0.31
+	joystick.draw_circle(center, radius + 12.0, Color(0.025, 0.045, 0.075, 0.48))
+	joystick.draw_arc(center, radius + 12.0, 0.0, TAU, 64, Color(0.34, 0.68, 0.82, 0.85), 2.5)
+	joystick.draw_circle(center, radius, Color(0.12, 0.20, 0.28, 0.34))
 	var knob := center + joystick_value * radius
-	joystick.draw_circle(knob, radius * 0.40, Color(0.48, 0.70, 0.82, 0.92))
+	joystick.draw_circle(knob, radius * 0.40, Color(0.35, 0.68, 0.82, 0.92))
 	joystick.draw_arc(knob, radius * 0.40, 0.0, TAU, 48, Color(0.85, 0.96, 1.0, 0.95), 2.0)
 
 func _on_joystick_input(event: InputEvent) -> void:
@@ -64,7 +112,7 @@ func _on_joystick_input(event: InputEvent) -> void:
 
 func _update_joystick(local_position: Vector2) -> void:
 	var center := joystick.size * 0.5
-	var radius := minf(joystick.size.x, joystick.size.y) * 0.34
+	var radius := minf(joystick.size.x, joystick.size.y) * 0.31
 	var offset := local_position - center
 	if offset.length() > radius:
 		offset = offset.normalized() * radius
@@ -86,14 +134,20 @@ func add_action_button(parent: Control, title: String, action: String, button_si
 	var button := Button.new()
 	button.text = title
 	button.custom_minimum_size = button_size
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.focus_mode = Control.FOCUS_NONE
 	button.add_theme_font_size_override("font_size", 13)
 	button.add_theme_color_override("font_color", Color(0.94, 0.98, 1.0))
+	button.add_theme_color_override("font_hover_color", Color.WHITE)
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.035, 0.075, 0.12, 0.88)
-	style.set_corner_radius_all(14)
+	style.bg_color = Color(0.025, 0.075, 0.12, 0.78)
+	style.set_corner_radius_all(24)
 	style.set_border_width_all(1)
-	style.border_color = Color(0.25, 0.48, 0.62, 0.95)
+	style.border_color = Color(0.24, 0.52, 0.68, 0.88)
 	button.add_theme_stylebox_override("normal", style)
+	var hover := style.duplicate() as StyleBoxFlat
+	hover.bg_color = Color(0.06, 0.18, 0.25, 0.94)
+	button.add_theme_stylebox_override("hover", hover)
 	var pressed := style.duplicate() as StyleBoxFlat
 	pressed.bg_color = Color(0.04, 0.42, 0.34, 0.96)
 	button.add_theme_stylebox_override("pressed", pressed)
