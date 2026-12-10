@@ -4,12 +4,17 @@ extends Node3D
 @export var move_speed := 1.4
 @export var start_index := 0
 var target_index := 0
+var wheel_nodes: Array[Node3D] = []
 
 func _ready() -> void:
 	if movement_route.size() >= 2:
 		var start := posmod(start_index, movement_route.size())
 		global_position = movement_route[start]
 		target_index = (start + 1) % movement_route.size()
+	for part_name in ["wheel_FL", "wheel_FR", "wheel_RL", "wheel_RR"]:
+		var wheel := find_named_node(self, part_name) as Node3D
+		if wheel != null:
+			wheel_nodes.append(wheel)
 	var animation_player := find_animation_player(self)
 	if animation_player != null:
 		var clips := animation_player.get_animation_list()
@@ -37,12 +42,23 @@ func _process(delta: float) -> void:
 	var direction := offset.normalized()
 	global_position += direction * move_speed * delta
 	look_at(global_position + direction, Vector3.UP)
+	for wheel in wheel_nodes:
+		wheel.rotate_object_local(Vector3.RIGHT, move_speed * delta / 0.36)
 
 func find_animation_player(node: Node) -> AnimationPlayer:
 	if node is AnimationPlayer:
 		return node as AnimationPlayer
 	for child in node.get_children():
 		var found := find_animation_player(child)
+		if found != null:
+			return found
+	return null
+
+func find_named_node(node: Node, target_name: String) -> Node:
+	if node.name == target_name:
+		return node
+	for child in node.get_children():
+		var found := find_named_node(child, target_name)
 		if found != null:
 			return found
 	return null
