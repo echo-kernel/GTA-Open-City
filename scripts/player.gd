@@ -16,10 +16,15 @@ func _ready() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		camera_pivot.rotate_y(-event.relative.x * 0.003)
-		camera_pivot.rotation.x = clamp(camera_pivot.rotation.x - event.relative.y * 0.0025, -0.65, 0.35)
+		rotate_camera(event.relative)
+	elif event is InputEventScreenDrag:
+		rotate_camera(event.relative)
 	if event.is_action_pressed("ui_cancel"):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+func rotate_camera(relative_motion: Vector2) -> void:
+	camera_pivot.rotate_y(-relative_motion.x * 0.003)
+	camera_pivot.rotation.x = clamp(camera_pivot.rotation.x - relative_motion.y * 0.0025, -0.65, 0.35)
 
 func _physics_process(delta: float) -> void:
 	if active_vehicle != null:
