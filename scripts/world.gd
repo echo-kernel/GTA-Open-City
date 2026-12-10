@@ -17,6 +17,7 @@ const BUILDING_MODELS = [
 	"res://assets/roadside_motel.glb"
 ]
 const CAR_MODEL = "res://assets/city_car.glb"
+const STREET_LAMP_MODEL = "res://assets/city_street_lamp.glb"
 var player: CharacterBody3D
 var car: CharacterBody3D
 var message_label: Label
@@ -25,11 +26,13 @@ var building_scenes: Array[PackedScene] = []
 var human_scene: PackedScene
 var human_scenes: Array[PackedScene] = []
 var car_scene: PackedScene
+var street_lamp_scene: PackedScene
 
 func _ready() -> void:
 	load_game_assets()
 	create_environment()
 	generate_city()
+	create_street_lights()
 	create_player()
 	create_car()
 	create_ambient_population()
@@ -48,6 +51,9 @@ func load_game_assets() -> void:
 		if loaded_building != null:
 			building_scenes.append(loaded_building)
 	car_scene = load(CAR_MODEL) as PackedScene
+	street_lamp_scene = load(STREET_LAMP_MODEL) as PackedScene
+	if street_lamp_scene == null:
+		push_error("Street lamp model failed to import.")
 	if human_scene == null or building_scenes.size() != BUILDING_MODELS.size() or car_scene == null:
 		push_error("Required realistic GLB game assets failed to import. Check the asset download and Godot import step.")
 
@@ -340,3 +346,15 @@ func apply_visibility_range(node: Node, max_distance: float) -> void:
 		(node as GeometryInstance3D).visibility_range_end = max_distance
 	for child in node.get_children():
 		apply_visibility_range(child, max_distance)
+
+func create_street_lights() -> void:
+	if street_lamp_scene == null:
+		return
+	for x in range(-3, 4):
+		for z in range(-3, 4):
+			var lamp := street_lamp_scene.instantiate() as Node3D
+			lamp.name = "StreetLamp_%d_%d" % [x, z]
+			lamp.position = Vector3(x * 40.0 + 8.0, 0.24, z * 40.0 + 8.0)
+			lamp.rotation.y = PI * 0.5 if (x + z) % 2 == 0 else -PI * 0.5
+			add_child(lamp)
+			apply_visibility_range(lamp, 200.0)
