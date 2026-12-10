@@ -16,7 +16,11 @@ func _ready() -> void:
 	create_hud()
 
 func _process(_delta: float) -> void:
-	if player == null or car == null or player.get("active_vehicle") != null:
+	if player == null or car == null:
+		return
+	if player.get("active_vehicle") == null and nearby_car and Input.is_action_just_pressed("interact"):
+		player.call("enter_vehicle", car)
+	if player.get("active_vehicle") != null:
 		return
 	nearby_car = player.global_position.distance_to(car.global_position) < 5.0
 	if nearby_car:
