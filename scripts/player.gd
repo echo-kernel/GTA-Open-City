@@ -6,8 +6,10 @@ extends CharacterBody3D
 @export var acceleration := 24.0
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var active_vehicle: Node3D = null
+var animation_clock := 0.0
 @onready var camera_pivot: Node3D = $CameraPivot
 @onready var camera: Camera3D = $CameraPivot/SpringArm3D/Camera3D
+@onready var visual: Node3D = $Visual
 
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -40,9 +42,26 @@ func _physics_process(delta: float) -> void:
 	if Input.is_action_just_pressed("jump") and is_on_floor():
 		velocity.y = jump_velocity
 	move_and_slide()
+	update_character_animation(delta, direction.length() > 0.1)
 
 func visual_face(direction: Vector3) -> void:
-	$Visual.look_at(global_position + direction, Vector3.UP)
+	visual.look_at(global_position + direction, Vector3.UP)
+
+func update_character_animation(delta: float, moving: bool) -> void:
+	var blend := 1.0 if moving and is_on_floor() else 0.0
+	var gait_speed := 11.0 if Input.is_action_pressed("sprint") else 7.5
+	animation_clock += delta * gait_speed
+	var swing := sin(animation_clock) * 0.62 * blend
+	for node_name in ["LeftArm", "RightLeg"]:
+		var limb := visual.get_node_or_null(node_name)
+		if limb:
+			limb.rotation.x = lerp_angle(limb.rotation.x, swing, delta * 12.0)
+	for node_name in ["RightArm", "LeftLeg"]:
+		var limb := visual.get_node_or_null(node_name)
+		if limb:
+			limb.rotation.x = lerp_angle(limb.rotation.x, -swing, delta * 12.0)
+	var bob := absf(sin(animation_clock * 2.0)) * 0.035 * blend
+	visual.position.y = lerpf(visual.position.y, bob, delta * 12.0)
 
 func enter_vehicle(vehicle: Node3D) -> void:
 	active_vehicle = vehicle
