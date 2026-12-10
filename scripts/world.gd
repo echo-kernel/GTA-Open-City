@@ -27,6 +27,10 @@ var human_scene: PackedScene
 var human_scenes: Array[PackedScene] = []
 var car_scene: PackedScene
 var street_lamp_scene: PackedScene
+var mission_targets: Array[Vector3] = [Vector3(80.0, -0.1, 80.0), Vector3(-80.0, -0.1, 80.0), Vector3(-80.0, -0.1, -80.0)]
+var mission_index := 0
+var mission_cash := 0
+var mission_marker: Node3D
 
 func _ready() -> void:
 	load_game_assets()
@@ -37,6 +41,7 @@ func _ready() -> void:
 	create_car()
 	create_ambient_population()
 	create_hud()
+	create_mission_marker()
 
 func load_game_assets() -> void:
 	human_scenes.clear()
@@ -58,17 +63,29 @@ func load_game_assets() -> void:
 		push_error("Required realistic GLB game assets failed to import. Check the asset download and Godot import step.")
 
 func _process(_delta: float) -> void:
-	if player == null or car == null:
+	if player == null or car == null or message_label == null:
 		return
-	if player.get("active_vehicle") == null and nearby_car and Input.is_action_just_pressed("interact"):
-		player.call("enter_vehicle", car)
-	if player.get("active_vehicle") != null:
-		return
-	nearby_car = player.global_position.distance_to(car.global_position) < 5.0
-	if nearby_car:
-		message_label.text = "TAP ENTER / E  •  DRIVE"
+	var driving := player.get("active_vehicle") != null
+	var actor_position: Vector3 = car.global_position if driving else player.global_position
+	if mission_index < mission_targets.size() and actor_position.distance_to(mission_targets[mission_index]) < 6.0:
+		mission_cash += 2500
+		mission_index += 1
+		if mission_index < mission_targets.size():
+			update_mission_marker()
+		else:
+			mission_marker.visible = false
+	nearby_car = not driving and player.global_position.distance_to(car.global_position) < 5.0
+	if mission_index >= mission_targets.size():
+		message_label.text = "DELIVERY COMPLETE  •  CASH  $%d" % mission_cash
+	elif driving:
+		var distance := roundi(actor_position.distance_to(mission_targets[mission_index]))
+		message_label.text = "DELIVERY RUN  •  CHECKPOINT %d/3  •  %dm  •  $%d" % [mission_index + 1, distance, mission_cash]
+	elif nearby_car:
+		var distance := roundi(player.global_position.distance_to(mission_targets[mission_index]))
+		message_label.text = "TAP ENTER TO DRIVE  •  CHECKPOINT %d/3  •  %dm" % [mission_index + 1, distance]
 	else:
-		message_label.text = "MOVE  •  RUN  •  JUMP     |     FIND THE CAR"
+		var distance := roundi(player.global_position.distance_to(mission_targets[mission_index]))
+		message_label.text = "DELIVERY MISSION  •  GET IN THE CAR  •  %dm" % distance
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("interact") and player != null and player.get("active_vehicle") == null and nearby_car:
@@ -358,3 +375,48 @@ func create_street_lights() -> void:
 			lamp.rotation.y = PI * 0.5 if (x + z) % 2 == 0 else -PI * 0.5
 			add_child(lamp)
 			apply_visibility_range(lamp, 200.0)
+
+func create_mission_marker() -> void:
+	mission_marker = Node3D.new()
+	mission_marker.name = "DeliveryCheckpoint"
+	add_child(mission_marker)
+	var glow := StandardMaterial3D.new()
+	glow.albedo_color = Color(0.04, 0.72, 0.42, 0.9)
+	glow.emission_enabled = true
+	glow.emission = Color(0.02, 0.85, 0.46)
+	glow.emission_energy_multiplier = 2.2
+	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var ring_mesh := TorusMesh.new()
+	ring_mesh.inner_radius = 2.4
+	ring_mesh.outer_radius = 3.0
+	ring_mesh.rings = 36
+	ring_mesh.ring_segments = 10
+	ring_mesh.material = glow
+	var ring := MeshInstance3D.new()
+	ring.mesh = ring_mesh
+	ring.position.y = 0.25
+	mission_marker.add_child(ring)
+	var beam_mesh := CylinderMesh.new()
+	beam_mesh.top_radius = 0.10
+	beam_mesh.bottom_radius = 0.32
+	beam_mesh.height = 4.5
+	beam_mesh.material = glow
+	var beam := MeshInstance3D.new()
+	beam.mesh = beam_mesh
+	beam.position.y = 2.5
+	mission_marker.add_child(beam)
+	var beacon_mesh := SphereMesh.new()
+	beacon_mesh.radius = 0.38
+	beacon_mesh.height = 0.76
+	beacon_mesh.material = glow
+	var beacon := MeshInstance3D.new()
+	beacon.mesh = beacon_mesh
+	beacon.position.y = 5.0
+	mission_marker.add_child(beacon)
+	update_mission_marker()
+
+func update_mission_marker() -> void:
+	if mission_marker != null and mission_index < mission_targets.size():
+		mission_marker.global_position = mission_targets[mission_index]
+		mission_marker.visible = true
