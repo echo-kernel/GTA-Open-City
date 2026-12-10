@@ -12,7 +12,8 @@ const WORLD_MODELS := [
 	"res://assets/apartment_block.glb",
 	"res://assets/roadside_diner.glb",
 	"res://assets/roadside_motel.glb",
-	"res://assets/city_car.glb"
+	"res://assets/city_car.glb",
+	"res://assets/city_street_lamp.glb"
 ]
 
 func _initialize() -> void:
