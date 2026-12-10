@@ -104,9 +104,10 @@ func _build_ui() -> void:
 	actions.anchor_bottom = 0.98
 	actions.add_theme_constant_override("separation", 8)
 	layer.add_child(actions)
+	_add_hold_button(actions, "JUMP", func(v: bool): if v and _on_ground(): player_vel.y = JUMP_SPEED)
 	_add_hold_button(actions, "JETPACK", func(v: bool): jet_held = v)
-	_add_hold_button(actions, "GRENADE", func(v: bool): if v: _throw_grenade())
-	_add_hold_button(actions, "MELEE", func(v: bool): if v: _melee())
+	_add_hold_button(actions, "GRENADE", _grenade_button)
+	_add_hold_button(actions, "MELEE", _melee_button)
 
 func _make_stick(title: String, a: Vector2, b: Vector2, layer: CanvasLayer, is_aim: bool) -> Control:
 	var pad := Control.new()
@@ -299,6 +300,14 @@ func _update_projectiles(delta: float) -> void:
 		else:
 			bullets[i] = b
 
+func _grenade_button(pressed: bool) -> void:
+	if pressed:
+		_throw_grenade()
+
+func _melee_button(pressed: bool) -> void:
+	if pressed:
+		_melee()
+
 func _throw_grenade() -> void:
 	if grenade_count <= 0 or grenade_cooldown > 0:
 		return
@@ -337,6 +346,7 @@ func _melee() -> void:
 func _draw() -> void:
 	var view := get_viewport_rect().size
 	draw_rect(Rect2(camera_x, 0, view.x, view.y), Color(0.055, 0.09, 0.16))
+	draw_set_transform(Vector2(-camera_x, 0))
 	for i in range(18):
 		var x := camera_x + float(i) * 150.0 + 20
 		draw_circle(Vector2(x, 125 + sin(float(i) * 1.7) * 30), 42 + float(i % 3) * 12, Color(0.09, 0.15, 0.23, 0.8))
