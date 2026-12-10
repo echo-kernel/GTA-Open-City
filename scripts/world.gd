@@ -477,8 +477,9 @@ func create_car() -> void:
 	body_shape.shape = box_shape
 	body_shape.position.y = 0.655
 	car.add_child(body_shape)
+	var vehicle_model: Node3D
 	if car_scene != null:
-		var vehicle_model := car_scene.instantiate() as Node3D
+		vehicle_model = car_scene.instantiate() as Node3D
 		vehicle_model.name = "DetailedVehicle"
 		vehicle_model.scale = Vector3.ONE
 		vehicle_model.rotation.y = PI
@@ -527,7 +528,6 @@ func create_service_vehicles() -> void:
 		helicopter_model.name = "DetailedVehicle"
 		helicopter_model.scale = Vector3.ONE * 2.6
 		helicopter.add_child(helicopter_model)
-		place_model_on_ground(helicopter_model)
 		var helicopter_camera := Camera3D.new()
 		helicopter_camera.name = "Camera3D"
 		helicopter_camera.position = Vector3(0, 5.0, 10.0)
