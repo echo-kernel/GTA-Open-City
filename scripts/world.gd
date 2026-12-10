@@ -191,7 +191,7 @@ func create_car() -> void:
 	var cam := Camera3D.new()
 	cam.name = "Camera3D"
 	cam.position = Vector3(0, 3.3, 7.5)
-	cam.rotation_degrees = Vector3(-16, 180, 0)
+	cam.rotation_degrees = Vector3(-16, 0, 0)
 	cam.current = false
 	car.add_child(cam)
 
