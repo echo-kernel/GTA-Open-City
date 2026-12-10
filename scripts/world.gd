@@ -181,6 +181,11 @@ func add_shop(title: String, location: Vector3, price: int, kind: String) -> voi
 
 func update_city_interactions(delta: float) -> void:
 	nearby_shop = {}
+	if wanted_level > 0:
+		wanted_decay += delta
+		if wanted_decay >= 35.0:
+			wanted_decay = 0.0
+			wanted_level = maxi(0, wanted_level - 1)
 	if player == null or player.get("active_vehicle") != null:
 		return
 	var nearest_distance := 999999.0
@@ -546,6 +551,24 @@ func spawn_drivable_vehicle(asset_key: String, title: String, location: Vector3,
 	add_child(vehicle)
 	driveable_vehicles.append(vehicle)
 	apply_visibility_range(model, 220.0)
+
+
+func create_police_patrol() -> void:
+	var police_scene: PackedScene = emergency_scenes.get("police")
+	if police_scene == null:
+		return
+	var patrol := Node3D.new()
+	patrol.name = "PolicePatrolAI"
+	patrol.set_script(POLICE_SCRIPT)
+	patrol.set("target", player)
+	patrol.set("game_world", self)
+	patrol.position = Vector3(-105, 0.15, -78)
+	var model := police_scene.instantiate() as Node3D
+	model.scale = Vector3.ONE * 2.4
+	model.rotation.y = PI
+	patrol.add_child(model)
+	add_child(patrol)
+	apply_visibility_range(model, 260.0)
 
 func create_ambient_population() -> void:
 	var actor_script = preload("res://scripts/ambient_actor.gd")
