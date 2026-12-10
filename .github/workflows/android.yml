@@ -11,6 +11,7 @@ permissions:
 jobs:
   android:
     runs-on: ubuntu-24.04
+    timeout-minutes: 70
     container:
       image: barichello/godot-ci:4.3
     steps:
@@ -155,6 +156,11 @@ jobs:
 
       - name: Run headless gameplay smoke test
         run: godot --headless --path . --quit-after 120
+
+      - name: Run one-hour open-world endurance test
+        if: contains(github.event.head_commit.message, 'Enable one-hour gameplay endurance test')
+        timeout-minutes: 62
+        run: godot --headless --path . --script res://tools/endurance_test.gd
 
       - name: Export Android APK
         run: |
