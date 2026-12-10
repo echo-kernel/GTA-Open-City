@@ -85,13 +85,19 @@ jobs:
           curl -fL --retry 3 "https://cdn.mint.gg/owned-artifacts/3813934feb63127fbfd85f8a1fa064a7411cea0307b5ded2b934db55f7f2dc6f" -o assets/office_tower.glb
           curl -fL --retry 3 "https://tevy.dev/models/muscle-car/v1/lod0.glb" -o assets/city_car.glb
           curl -fL --retry 3 "https://tevy.dev/models/city-street-lamp/v1/lod1.glb" -o assets/city_street_lamp.glb
+          curl -fL --retry 3 "https://cdn.mint.gg/owned-artifacts/4401cbfdc841ac10281321d42f1ad7a13c6f581457fb62a46dc58f1e834c5bee" -o assets/indian_police_car.glb
+          curl -fL --retry 3 "https://cdn.mint.gg/owned-artifacts/c6cbd81e40c52a384daba95b76858aed8198f1ffd891eae539b9adb490505dc1" -o assets/ambulance.glb
+          curl -fL --retry 3 "https://cdn.mint.gg/owned-artifacts/b94bb3b4200241644a0073de5cd8fd0904c1b8fb9abed831a8a2b1207fbad2e5" -o assets/police_helicopter.glb
+          curl -fL --retry 3 "https://cdn.mint.gg/owned-artifacts/dd5fc61093c14c087dccc2a208710760d5057a4dd4f992a02e0e6ed99a92a879" -o assets/police_motorcycle.glb
+          curl -fL --retry 3 "https://cdn.mint.gg/owned-artifacts/61cc50d5a53f04b70873b4048280e19dcd3c07806ef19a7b7fe96adb1ad4b49a" -o assets/city_bus.glb
+          curl -fL --retry 3 "https://cdn.mint.gg/owned-artifacts/d5fd47af44a5ca8911dab8e828dd51262899a852d6d1021e2b515d8c3ca296ba" -o assets/military_truck.glb
           curl -fL --retry 3 "https://ambientcg.com/get?file=Road001_2K-JPG.zip" -o /tmp/road-texture.zip
           mkdir -p /tmp/road-texture
           unzip -o /tmp/road-texture.zip -d /tmp/road-texture
           find /tmp/road-texture -type f -iname '*Color.jpg' -o -iname '*Color.png' | head -n 1 | xargs -r -I{} cp "{}" assets/road_color.jpg
           find /tmp/road-texture -type f -iname '*NormalGL.jpg' -o -iname '*NormalGL.png' | head -n 1 | xargs -r -I{} cp "{}" assets/road_normal.jpg
           npm install --global gltfpack
-          for model in realistic_human road_worker hiker dog_walker city_building office_tower apartment_block roadside_diner roadside_motel city_car city_street_lamp; do
+          for model in realistic_human road_worker hiker dog_walker city_building office_tower apartment_block roadside_diner roadside_motel city_car city_street_lamp indian_police_car ambulance police_helicopter police_motorcycle city_bus military_truck; do
             gltfpack -i "assets/$model.glb" -o "/tmp/$model.compat.glb" -noq -kn -km -ke
             mv "/tmp/$model.compat.glb" "assets/$model.glb"
           done
@@ -110,6 +116,12 @@ jobs:
           test -s assets/office_tower.glb
           test -s assets/city_car.glb
           test -s assets/city_street_lamp.glb
+          test -s assets/indian_police_car.glb
+          test -s assets/ambulance.glb
+          test -s assets/police_helicopter.glb
+          test -s assets/police_motorcycle.glb
+          test -s assets/city_bus.glb
+          test -s assets/military_truck.glb
           test -s assets/road_color.jpg
           ls -lh assets/
           python3 - <<'PY'
