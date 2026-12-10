@@ -51,7 +51,7 @@ jobs:
       - name: Install download utilities
         run: |
           apt-get update
-          apt-get install -y curl unzip python3
+          apt-get install -y curl unzip python3 imagemagick
 
       - name: Set up Node.js 20 for glTF conversion
         uses: actions/setup-node@v4
@@ -92,9 +92,13 @@ jobs:
           find /tmp/road-texture -type f -iname '*NormalGL.jpg' -o -iname '*NormalGL.png' | head -n 1 | xargs -r -I{} cp "{}" assets/road_normal.jpg
           npm install --global gltfpack
           for model in realistic_human road_worker hiker dog_walker city_building office_tower apartment_block roadside_diner roadside_motel city_car city_street_lamp; do
-            gltfpack -i "assets/$model.glb" -o "/tmp/$model.compat.glb" -kn -km -ke
+            gltfpack -i "assets/$model.glb" -o "/tmp/$model.compat.glb" -noq -kn -km -ke
             mv "/tmp/$model.compat.glb" "assets/$model.glb"
           done
+          magick assets/road_color.jpg -resize 1024x1024\> -strip -quality 82 assets/road_color_optimized.jpg
+          magick assets/road_normal.jpg -resize 1024x1024\> -strip -quality 78 assets/road_normal_optimized.jpg
+          mv assets/road_color_optimized.jpg assets/road_color.jpg
+          mv assets/road_normal_optimized.jpg assets/road_normal.jpg
           test -s assets/realistic_human.glb
           test -s assets/road_worker.glb
           test -s assets/hiker.glb
