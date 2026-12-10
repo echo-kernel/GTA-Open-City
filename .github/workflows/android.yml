@@ -84,13 +84,14 @@ jobs:
           curl -fL --retry 3 "https://tevy.dev/models/roadside-motel/v2/lod1.glb" -o assets/roadside_motel.glb
           curl -fL --retry 3 "https://cdn.mint.gg/owned-artifacts/3813934feb63127fbfd85f8a1fa064a7411cea0307b5ded2b934db55f7f2dc6f" -o assets/office_tower.glb
           curl -fL --retry 3 "https://tevy.dev/models/muscle-car/v1/lod0.glb" -o assets/city_car.glb
+          curl -fL --retry 3 "https://tevy.dev/models/city-street-lamp/v1/lod1.glb" -o assets/city_street_lamp.glb
           curl -fL --retry 3 "https://ambientcg.com/get?file=Road001_2K-JPG.zip" -o /tmp/road-texture.zip
           mkdir -p /tmp/road-texture
           unzip -o /tmp/road-texture.zip -d /tmp/road-texture
           find /tmp/road-texture -type f -iname '*Color.jpg' -o -iname '*Color.png' | head -n 1 | xargs -r -I{} cp "{}" assets/road_color.jpg
           find /tmp/road-texture -type f -iname '*NormalGL.jpg' -o -iname '*NormalGL.png' | head -n 1 | xargs -r -I{} cp "{}" assets/road_normal.jpg
           npm install --global gltfpack
-          for model in realistic_human road_worker hiker dog_walker apartment_block roadside_diner roadside_motel city_car; do
+          for model in realistic_human road_worker hiker dog_walker apartment_block roadside_diner roadside_motel city_car city_street_lamp; do
             gltfpack -i "assets/$model.glb" -o "/tmp/$model.compat.glb" -noq -kn -km -ke
             mv "/tmp/$model.compat.glb" "assets/$model.glb"
           done
@@ -104,6 +105,7 @@ jobs:
           test -s assets/city_building.glb
           test -s assets/office_tower.glb
           test -s assets/city_car.glb
+          test -s assets/city_street_lamp.glb
           test -s assets/road_color.jpg
           ls -lh assets/
           python3 - <<'PY'
