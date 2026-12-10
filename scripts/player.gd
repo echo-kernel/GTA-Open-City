@@ -21,6 +21,11 @@ var camera: Camera3D
 @onready var visual: Node3D = $Visual
 
 func _ready() -> void:
+	motion_mode = CharacterBody3D.MOTION_MODE_GROUNDED
+	floor_snap_length = 0.45
+	floor_max_angle = deg_to_rad(50.0)
+	safe_margin = 0.04
+	floor_stop_on_slope = true
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if camera == null:
 		push_error("Player camera node was not found in the generated player rig.")
@@ -41,8 +46,9 @@ func rotate_camera(relative_motion: Vector2) -> void:
 func _physics_process(delta: float) -> void:
 	if is_dead:
 		return
-	if global_position.y < -12.0:
-		die_and_respawn()
+	if global_position.y < -3.0:
+		take_damage(max_health)
+		return
 	if active_vehicle != null:
 		return
 	if not is_on_floor():
