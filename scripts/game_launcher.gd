@@ -59,7 +59,7 @@ func _game_card(title_text: String, detail: String, tint: Color) -> Button:
 	var button := Button.new()
 	button.custom_minimum_size = Vector2(0, 112)
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	button.text = title_text + "\\n" + detail
+	button.text = title_text + "\n" + detail
 	button.add_theme_font_size_override("font_size", 25)
 	button.add_theme_color_override("font_color", Color.WHITE)
 	var normal := StyleBoxFlat.new()
