@@ -387,51 +387,46 @@ func generate_city() -> void:
 	for x in range(-3, 3):
 		for z in range(-3, 3):
 			var center := Vector3(x * 40 + 20, 0, z * 40 + 20)
-			add_box(self, center + Vector3(0, 0.12, 0), Vector3(32, 0.24, 32), concrete, true)
+			# Keep block interiors free of raised collision slabs.
 			for n in range(2):
 				if building_scenes.is_empty():
 					continue
 				var variant := rng.randi_range(0, building_scenes.size() - 1)
 				var model_scene := building_scenes[variant]
 				var scale_factor := 1.0
-				var dims := Vector3.ZERO
 				match variant:
 					0:
-						scale_factor = rng.randf_range(9.0, 12.0)
-						dims = Vector3(1.29, 1.88, 1.15) * scale_factor
+						scale_factor = rng.randf_range(8.0, 10.0)
 					1:
-						scale_factor = rng.randf_range(15.0, 19.0)
-						dims = Vector3(0.756, 1.9, 0.766) * scale_factor
+						scale_factor = rng.randf_range(8.0, 10.0)
 					2:
 						scale_factor = 0.45
-						dims = Vector3(30.24, 22.32, 17.3) * scale_factor
 					3:
-						scale_factor = 0.8
-						dims = Vector3(18.6, 4.81, 12.25) * scale_factor
+						scale_factor = 0.68
 					4:
-						scale_factor = 0.35
-						dims = Vector3(40.65, 10.08, 20.14) * scale_factor
+						scale_factor = 0.30
 				var structure := StaticBody3D.new()
 				structure.name = "CityBuilding_%02d" % variant
-				var offset := Vector3(rng.randf_range(-8.0, 8.0), dims.y * 0.5, rng.randf_range(-8.0, 8.0))
+				var offset := Vector3(rng.randf_range(-7.0, 7.0), 0.0, rng.randf_range(-7.0, 7.0))
 				structure.position = center + offset
 				add_child(structure)
 				var model := model_scene.instantiate() as Node3D
 				model.scale = Vector3.ONE * scale_factor
-				var model_rotation := float(rng.randi_range(0, 3)) * PI * 0.5
-				model.rotation.y = model_rotation
+				model.rotation.y = float(rng.randi_range(0, 3)) * PI * 0.5
 				structure.add_child(model)
+				var bounds := place_model_on_ground(model)
 				apply_visibility_range(model, 260.0)
 				var shape := CollisionShape3D.new()
-				shape.rotation.y = model_rotation
 				var box_shape := BoxShape3D.new()
-				box_shape.size = dims * Vector3(0.88, 1.0, 0.88)
+				box_shape.size = Vector3(maxf(bounds.size.x * 0.88, 2.0), maxf(bounds.size.y, 2.0), maxf(bounds.size.z * 0.88, 2.0))
 				shape.shape = box_shape
+				shape.position = model.position + bounds.position + bounds.size * 0.5
 				structure.add_child(shape)
 
 func create_player() -> void:
 	player = CharacterBody3D.new()
 	player.name = "Player"
+	player.add_to_group("player")
 	player.set_script(PLAYER_SCRIPT)
 	player.position = Vector3(-5, 1.5, 0)
 	var capsule := CapsuleShape3D.new()
@@ -485,6 +480,7 @@ func create_car() -> void:
 		vehicle_model.scale = Vector3.ONE
 		vehicle_model.rotation.y = PI
 		car.add_child(vehicle_model)
+		place_model_on_ground(vehicle_model)
 	var cam := Camera3D.new()
 	cam.name = "Camera3D"
 	cam.position = Vector3(0, 3.3, 7.5)
@@ -506,10 +502,10 @@ func create_hud() -> void:
 
 
 func create_service_vehicles() -> void:
-	spawn_drivable_vehicle("police", "Indian Police SUV", Vector3(-120, 0.15, -98), 2.4, Vector3(2.3, 1.35, 4.8), 30.0)
-	spawn_drivable_vehicle("ambulance", "Ambulance", Vector3(120, 0.15, -94), 2.5, Vector3(2.4, 1.8, 5.5), 24.0)
-	spawn_drivable_vehicle("motorcycle", "Police Motorcycle", Vector3(-108, 0.15, -120), 2.2, Vector3(0.95, 1.2, 2.5), 34.0)
-	spawn_drivable_vehicle("bus", "City Bus", Vector3(42, 0.15, 80), 4.2, Vector3(2.7, 3.4, 10.0), 18.0)
+	spawn_drivable_vehicle("police", "Indian Police SUV", Vector3(-14, 0.15, -12), 2.4, Vector3(2.3, 1.35, 4.8), 30.0)
+	spawn_drivable_vehicle("ambulance", "Ambulance", Vector3(14, 0.15, -12), 2.5, Vector3(2.4, 1.8, 5.5), 24.0)
+	spawn_drivable_vehicle("motorcycle", "Police Motorcycle", Vector3(-16, 0.15, 12), 2.2, Vector3(0.95, 1.2, 2.5), 34.0)
+	spawn_drivable_vehicle("bus", "City Bus", Vector3(40, 0.15, 80), 4.2, Vector3(2.7, 3.4, 10.0), 18.0)
 	spawn_drivable_vehicle("military", "Military Utility Truck", Vector3(-120, 0.15, 140), 2.5, Vector3(2.5, 2.2, 5.6), 26.0)
 	var helicopter_scene: PackedScene = emergency_scenes.get("helicopter")
 	if helicopter_scene != null:
@@ -546,6 +542,12 @@ func spawn_drivable_vehicle(asset_key: String, title: String, location: Vector3,
 	vehicle.set_script(CAR_SCRIPT)
 	vehicle.position = location
 	vehicle.set("max_speed", vehicle_speed)
+	if asset_key == "bus":
+		vehicle.set("auto_route", PackedVector3Array([
+			Vector3(40, 0.15, 80), Vector3(40, 0.15, -80),
+			Vector3(80, 0.15, -80), Vector3(80, 0.15, 80)
+		]))
+		vehicle.set("auto_drive", true)
 	var collision := CollisionShape3D.new()
 	var box := BoxShape3D.new()
 	box.size = body_size
@@ -557,6 +559,7 @@ func spawn_drivable_vehicle(asset_key: String, title: String, location: Vector3,
 	model.scale = Vector3.ONE * model_scale
 	model.rotation.y = PI
 	vehicle.add_child(model)
+	place_model_on_ground(model)
 	var camera := Camera3D.new()
 	camera.name = "Camera3D"
 	camera.position = Vector3(0, body_size.y + 2.0, body_size.z * 1.5)
@@ -631,6 +634,43 @@ func create_ambient_population() -> void:
 			traffic_car.add_child(model)
 			apply_visibility_range(model, 180.0)
 			add_child(traffic_car)
+
+func place_model_on_ground(model: Node3D) -> AABB:
+	var bounds := get_model_bounds(model)
+	if bounds.size.length() > 0.001:
+		model.position.y -= bounds.position.y
+		bounds = get_model_bounds(model)
+	return bounds
+
+func get_model_bounds(root_node: Node3D) -> AABB:
+	var bounds := AABB()
+	var has_point := false
+	var inverse := root_node.global_transform.affine_inverse()
+	var meshes: Array[Node] = []
+	_collect_mesh_nodes(root_node, meshes)
+	for item in meshes:
+		var mesh_node := item as MeshInstance3D
+		if mesh_node.mesh == null:
+			continue
+		var local_transform := inverse * mesh_node.global_transform
+		var source := mesh_node.get_aabb()
+		for ix in range(2):
+			for iy in range(2):
+				for iz in range(2):
+					var corner := source.position + Vector3(source.size.x * ix, source.size.y * iy, source.size.z * iz)
+					var point := local_transform * corner
+					if not has_point:
+						bounds = AABB(point, Vector3.ZERO)
+						has_point = true
+					else:
+						bounds = bounds.expand(point)
+	return bounds
+
+func _collect_mesh_nodes(node: Node, output: Array[Node]) -> void:
+	if node is MeshInstance3D:
+		output.append(node)
+	for child in node.get_children():
+		_collect_mesh_nodes(child, output)
 
 func apply_visibility_range(node: Node, max_distance: float) -> void:
 	if node is MeshInstance3D and (node as MeshInstance3D).mesh != null:
