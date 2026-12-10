@@ -265,16 +265,16 @@ func create_ambient_population() -> void:
 			pedestrian.set("movement_route", route)
 			pedestrian.set("move_speed", 1.15)
 			pedestrian.set("start_index", 0)
-			add_child(pedestrian)
 			var model := human_scene.instantiate() as Node3D
 			model.scale = Vector3.ONE * 0.95
 			pedestrian.add_child(model)
+			add_child(pedestrian)
 	if car_scene != null:
 		var traffic_route := PackedVector3Array([
-			Vector3(-140.0, 0.0, -80.0),
-			Vector3(140.0, 0.0, -80.0),
-			Vector3(140.0, 0.0, 80.0),
-			Vector3(-140.0, 0.0, 80.0)
+			Vector3(-120.0, 0.0, -80.0),
+			Vector3(120.0, 0.0, -80.0),
+			Vector3(120.0, 0.0, 80.0),
+			Vector3(-120.0, 0.0, 80.0)
 		])
 		for i in range(4):
 			var traffic_car := Node3D.new()
