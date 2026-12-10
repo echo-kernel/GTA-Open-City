@@ -69,9 +69,9 @@ func _build_ui() -> void:
 	status_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(status_label)
 	var back := Button.new()
-	back.text = "BACK TO CITY"
+	back.text = "BACK TO GAME SELECT"
 	back.custom_minimum_size = Vector2(150, 48)
-	back.pressed.connect(func(): get_tree().change_scene_to_file("res://Main.tscn"))
+	back.pressed.connect(func(): get_tree().change_scene_to_file("res://GameLauncher.tscn"))
 	top.add_child(back)
 	var bars := HBoxContainer.new()
 	bars.anchor_left = 0.02
