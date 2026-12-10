@@ -8,7 +8,7 @@ var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var active_vehicle: Node3D = null
 @export var max_health := 100.0
 var health := 100.0
-var spawn_position := Vector3(-5, 1, 0)
+var spawn_position := Vector3(-5, 0.1, 0)
 var is_dead := false
 var animation_clock := 0.0
 var character_animation: AnimationPlayer
