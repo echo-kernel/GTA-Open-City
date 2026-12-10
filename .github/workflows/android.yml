@@ -25,11 +25,15 @@ jobs:
           SDK_ROOT="${ANDROID_HOME:-/usr/lib/android-sdk}"
           echo "JAVA_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
           echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_PATH=$HOME/.android/debug.keystore" >> "$GITHUB_ENV"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey" >> "$GITHUB_ENV"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android" >> "$GITHUB_ENV"
           SDKMANAGER="$(find "$SDK_ROOT" -type f -name sdkmanager | head -n 1)"
           test -n "$SDKMANAGER"
           yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses || true
-          "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platforms;android-33" "build-tools;33.0.2" "build-tools;34.0.0" "platform-tools"
-          test -d "$SDK_ROOT/build-tools/33.0.2"
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platforms;android-33" "platforms;android-34" "build-tools;33.0.2" "build-tools;34.0.0" "platform-tools"
+          test -d "$SDK_ROOT/platforms/android-34"
+          test -d "$SDK_ROOT/build-tools/34.0.0"
           mkdir -p "$HOME/.android" "$HOME/.config/godot"
           keytool -genkeypair -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US" -noprompt
           cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
@@ -66,7 +70,7 @@ jobs:
       - name: Export Android APK
         run: |
           mkdir -p build
-          godot --headless --path . --export-debug "Android" build/OpenCity.apk
+          godot --headless --verbose --path . --export-debug "Android" build/OpenCity.apk
           test -s build/OpenCity.apk
 
       - name: Upload APK
