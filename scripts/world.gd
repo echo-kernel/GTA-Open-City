@@ -359,8 +359,8 @@ func create_ambient_population() -> void:
 			add_child(traffic_car)
 
 func apply_visibility_range(node: Node, max_distance: float) -> void:
-	if node is GeometryInstance3D:
-		(node as GeometryInstance3D).visibility_range_end = max_distance
+	if node is MeshInstance3D and (node as MeshInstance3D).mesh != null:
+		(node as MeshInstance3D).visibility_range_end = max_distance
 	for child in node.get_children():
 		apply_visibility_range(child, max_distance)
 
