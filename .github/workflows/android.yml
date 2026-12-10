@@ -78,14 +78,14 @@ jobs:
           curl -fL --retry 3 "https://tevy.dev/models/roadside-diner/v2/lod1.glb" -o assets/roadside_diner.glb
           curl -fL --retry 3 "https://tevy.dev/models/roadside-motel/v2/lod1.glb" -o assets/roadside_motel.glb
           curl -fL --retry 3 "https://cdn.mint.gg/owned-artifacts/3813934feb63127fbfd85f8a1fa064a7411cea0307b5ded2b934db55f7f2dc6f" -o assets/office_tower.glb
-          curl -fL --retry 3 "https://cdn.mint.gg/owned-artifacts/42a0f99062bfefa9120f20c6cc3c3697fb1585c9099beef04576a3668bbfea78" -o assets/city_car.glb
+          curl -fL --retry 3 "https://tevy.dev/models/muscle-car/v1/lod0.glb" -o assets/city_car.glb
           curl -fL --retry 3 "https://ambientcg.com/get?file=Road001_2K-JPG.zip" -o /tmp/road-texture.zip
           mkdir -p /tmp/road-texture
           unzip -o /tmp/road-texture.zip -d /tmp/road-texture
           find /tmp/road-texture -type f -iname '*Color.jpg' -o -iname '*Color.png' | head -n 1 | xargs -r -I{} cp "{}" assets/road_color.jpg
           find /tmp/road-texture -type f -iname '*NormalGL.jpg' -o -iname '*NormalGL.png' | head -n 1 | xargs -r -I{} cp "{}" assets/road_normal.jpg
           npm install --global gltfpack
-          for model in realistic_human road_worker hiker dog_walker apartment_block roadside_diner roadside_motel; do
+          for model in realistic_human road_worker hiker dog_walker apartment_block roadside_diner roadside_motel city_car; do
             gltfpack -i "assets/$model.glb" -o "/tmp/$model.compat.glb" -noq -kn -km -ke
             mv "/tmp/$model.compat.glb" "assets/$model.glb"
           done
@@ -113,6 +113,10 @@ jobs:
               animations = [a.get('name', 'unnamed') for a in doc.get('animations', [])]
               required = doc.get('extensionsRequired', [])
               print(f"MODEL {path.name}: meshes={len(doc.get('meshes', []))}, nodes={len(doc.get('nodes', []))}, skins={len(doc.get('skins', []))}, animations={animations}, required_extensions={required}")
+              if path.name == 'city_car.glb':
+                  node_names = {node.get('name', '') for node in doc.get('nodes', [])}
+                  if not {'wheel_FL', 'wheel_FR', 'wheel_RL', 'wheel_RR', 'steer_FL', 'steer_FR'}.issubset(node_names):
+                      raise SystemExit(f'Car wheel/steering pivots missing: {node_names}')
               if path.name in {'realistic_human.glb', 'road_worker.glb', 'hiker.glb', 'dog_walker.glb'}:
                   if not doc.get('skins') or not {'idle', 'walk'}.issubset(set(animations)):
                       raise SystemExit(f'Rig or locomotion animations missing from {path}')
