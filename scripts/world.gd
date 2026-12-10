@@ -406,7 +406,8 @@ func generate_city() -> void:
 					4:
 						scale_factor = 0.30
 				var structure := StaticBody3D.new()
-				structure.name = "CityBuilding_%02d" % variant
+				structure.name = "CityBuilding_%02d_%02d_%02d" % [x + 3, z + 3, n]
+				structure.add_to_group("city_buildings")
 				var offset := Vector3(rng.randf_range(-7.0, 7.0), 0.0, rng.randf_range(-7.0, 7.0))
 				structure.position = center + offset
 				add_child(structure)
