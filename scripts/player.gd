@@ -49,7 +49,7 @@ func enter_vehicle(vehicle: Node3D) -> void:
 	visible = false
 	set_physics_process(false)
 	camera.current = false
-	vehicle.set_driver(self)
+	vehicle.call("set_driver", self)
 
 func leave_vehicle() -> void:
 	if active_vehicle == null:
@@ -60,4 +60,4 @@ func leave_vehicle() -> void:
 	visible = true
 	set_physics_process(true)
 	camera.current = true
-	vehicle.remove_driver()
+	vehicle.call("remove_driver")
