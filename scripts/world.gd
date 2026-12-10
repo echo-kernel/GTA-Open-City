@@ -126,7 +126,7 @@ func _process(_delta: float) -> void:
 		var distance := roundi(player.global_position.distance_to(mission_targets[mission_index]))
 		message_label.text = "DELIVERY MISSION  •  GET IN THE CAR  •  %dm" % distance
 
-	message_label.text += "  •  WANTED %d  •  $%d" % [wanted_level, wallet]
+	message_label.text += "  •  WANTED %d  •  $%d  •  HP %d/%d" % [wanted_level, wallet, roundi(player.get("health")), roundi(player.get("max_health"))]
 
 func create_city_services() -> void:
 	shop_locations.clear()
@@ -334,6 +334,25 @@ func create_island_coast() -> void:
 		shape.shape = collision_box
 		shape.position = item[0]
 		beach.add_child(shape)
+
+	# Invisible perimeter walls keep the player and vehicles on the island.
+	# The visible sand remains walkable; the ocean starts beyond this safety edge.
+	var boundary_specs := [
+		[Vector3(0, 5.0, -181), Vector3(370, 12, 2)],
+		[Vector3(0, 5.0, 181), Vector3(370, 12, 2)],
+		[Vector3(-181, 5.0, 0), Vector3(2, 12, 370)],
+		[Vector3(181, 5.0, 0), Vector3(2, 12, 370)]
+	]
+	for spec in boundary_specs:
+		var boundary := StaticBody3D.new()
+		boundary.name = "InvisibleIslandBoundary"
+		boundary.position = spec[0]
+		var boundary_shape := CollisionShape3D.new()
+		var boundary_box := BoxShape3D.new()
+		boundary_box.size = spec[1]
+		boundary_shape.shape = boundary_box
+		boundary.add_child(boundary_shape)
+		add_child(boundary)
 
 func generate_city() -> void:
 	var ground_mat := make_material(Color(0.20, 0.25, 0.19))
