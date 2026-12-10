@@ -99,9 +99,14 @@ jobs:
           find /tmp/road-texture -type f -iname '*NormalGL.jpg' -o -iname '*NormalGL.png' | head -n 1 | xargs -r -I{} cp "{}" assets/road_normal.jpg
           npm install --global gltfpack
           for model in realistic_human road_worker hiker dog_walker city_building office_tower apartment_block roadside_diner roadside_motel city_car city_street_lamp indian_police_car ambulance police_helicopter police_motorcycle city_bus military_truck; do
-            gltfpack -i "assets/$model.glb" -o "/tmp/$model.compat.glb" -noq -kn -km -ke
+            case "$model" in
+              realistic_human|road_worker|hiker|dog_walker) gltfpack -i "assets/$model.glb" -o "/tmp/$model.compat.glb" -kn -km -ke ;;
+              *) gltfpack -i "assets/$model.glb" -o "/tmp/$model.compat.glb" -si 0.85 -kn -km -ke ;;
+            esac
             mv "/tmp/$model.compat.glb" "assets/$model.glb"
           done
+          echo "Optimized asset sizes:"
+          du -h assets/*.glb assets/*.jpg | sort -h
           convert assets/road_color.jpg -resize 1024x1024\> -strip -quality 82 assets/road_color_optimized.jpg
           convert assets/road_normal.jpg -resize 1024x1024\> -strip -quality 78 assets/road_normal_optimized.jpg
           mv assets/road_color_optimized.jpg assets/road_color.jpg
@@ -157,6 +162,9 @@ jobs:
       - name: Run headless gameplay smoke test
         run: godot --headless --path . --quit-after 120
 
+      - name: Verify vehicle movement, spawn positions and building ground contact
+        run: godot --headless --path . --script res://tools/gameplay_smoke.gd
+
       # Run this full-hour check on commits explicitly requesting endurance validation.
       - name: Run one-hour open-world endurance test
         if: contains(github.event.head_commit.message, 'Run one-hour endurance test')
@@ -166,8 +174,10 @@ jobs:
       - name: Export Android APK
         run: |
           mkdir -p build
-          godot --headless --verbose --path . --export-debug "Android" build/OpenCity.apk
+          godot --headless --verbose --path . --export-release "Android" build/OpenCity.apk
           test -s build/OpenCity.apk
+          ls -lh build/OpenCity.apk
+          unzip -l build/OpenCity.apk | sort -k1,1nr | head -n 20
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
