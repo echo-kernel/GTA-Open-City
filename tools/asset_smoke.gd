@@ -13,7 +13,13 @@ const WORLD_MODELS := [
 	"res://assets/roadside_diner.glb",
 	"res://assets/roadside_motel.glb",
 	"res://assets/city_car.glb",
-	"res://assets/city_street_lamp.glb"
+	"res://assets/city_street_lamp.glb",
+	"res://assets/indian_police_car.glb",
+	"res://assets/ambulance.glb",
+	"res://assets/police_helicopter.glb",
+	"res://assets/police_motorcycle.glb",
+	"res://assets/city_bus.glb",
+	"res://assets/military_truck.glb"
 ]
 
 func _initialize() -> void:
@@ -50,7 +56,7 @@ func _initialize() -> void:
 	if failed:
 		quit(1)
 	else:
-		print("ASSET_SMOKE_OK: all 11 world and character GLB assets loaded; meshes, humanoid rigs and clips verified.")
+		print("ASSET_SMOKE_OK: all 17 world, character and vehicle GLB assets loaded; meshes, humanoid rigs and clips verified.")
 		quit(0)
 
 func find_animation_player(node: Node) -> AnimationPlayer:
