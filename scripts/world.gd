@@ -4,6 +4,7 @@ const PLAYER_SCRIPT = preload("res://scripts/player.gd")
 const CAR_SCRIPT = preload("res://scripts/car.gd")
 const HUD_SCRIPT = preload("res://scripts/touch_hud.gd")
 const HELICOPTER_SCRIPT = preload("res://scripts/helicopter.gd")
+const POLICE_SCRIPT = preload("res://scripts/police_ai.gd")
 const HUMAN_MODELS = [
 	"res://assets/realistic_human.glb",
 	"res://assets/road_worker.glb",
@@ -51,6 +52,7 @@ func _ready() -> void:
 	create_player()
 	create_car()
 	create_service_vehicles()
+	create_police_patrol()
 	create_ambient_population()
 	create_hud()
 	create_mission_marker()
@@ -97,6 +99,9 @@ func _process(_delta: float) -> void:
 		if nearby_shop.size() > 0:
 			use_nearby_shop()
 		elif not driving and nearest_vehicle != null:
+			if nearest_vehicle != car:
+				wanted_level = mini(5, maxi(1, wanted_level + 1))
+				wanted_decay = 0.0
 			player.call("enter_vehicle", nearest_vehicle)
 	var actor_position: Vector3 = active_vehicle.global_position if driving else player.global_position
 	if mission_index < mission_targets.size() and actor_position.distance_to(mission_targets[mission_index]) < 6.0:
