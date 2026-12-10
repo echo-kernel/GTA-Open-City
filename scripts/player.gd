@@ -88,19 +88,18 @@ func visual_face(direction: Vector3) -> void:
 	visual.look_at(global_position + direction, Vector3.UP)
 
 func update_character_animation(delta: float, moving: bool) -> void:
+	if character_animation != null:
+		var desired := idle_animation
+		if moving:
+			if Input.is_action_pressed("sprint") and run_animation != "":
+				desired = run_animation
+			elif walk_animation != "":
+				desired = walk_animation
+		play_character_animation(desired)
 	var blend := 1.0 if moving and is_on_floor() else 0.0
 	var gait_speed := 11.0 if Input.is_action_pressed("sprint") else 7.5
 	animation_clock += delta * gait_speed
-	var swing := sin(animation_clock) * 0.62 * blend
-	for node_name in ["LeftArm", "RightLeg"]:
-		var limb := visual.get_node_or_null(node_name)
-		if limb:
-			limb.rotation.x = lerp_angle(limb.rotation.x, swing, delta * 12.0)
-	for node_name in ["RightArm", "LeftLeg"]:
-		var limb := visual.get_node_or_null(node_name)
-		if limb:
-			limb.rotation.x = lerp_angle(limb.rotation.x, -swing, delta * 12.0)
-	var bob := absf(sin(animation_clock * 2.0)) * 0.035 * blend
+	var bob := absf(sin(animation_clock * 2.0)) * 0.025 * blend
 	visual.position.y = lerpf(visual.position.y, bob, delta * 12.0)
 
 func enter_vehicle(vehicle: Node3D) -> void:
