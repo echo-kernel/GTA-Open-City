@@ -40,11 +40,12 @@ func _run_gameplay_checks() -> void:
 		quit(1)
 		return
 
-	var building_count := 0
-	for child in game.get_children():
-		if child.name.begins_with("CityBuilding_"):
-			building_count += 1
-			var model := child.get_child(0) as Node3D
+	var buildings := game.get_tree().get_nodes_in_group("city_buildings")
+	var building_count := buildings.size()
+	for child in buildings:
+		var model := child.get_node_or_null("Node3D") as Node3D
+		if model == null and child.get_child_count() > 0:
+			model = child.get_child(0) as Node3D
 			if model == null:
 				continue
 			var bounds: AABB = game.call("get_model_bounds", model)
