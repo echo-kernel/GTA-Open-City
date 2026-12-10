@@ -123,6 +123,9 @@ jobs:
       - name: Import and verify Godot project
         run: godot --headless --path . --editor --import --quit
 
+      - name: Verify imported 3D assets and character animations
+        run: godot --headless --path . --script res://tools/asset_smoke.gd
+
       - name: Run headless gameplay smoke test
         run: godot --headless --path . --quit-after 120
 
