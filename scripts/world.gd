@@ -258,16 +258,16 @@ func create_car() -> void:
 	car.name = "SportsCar"
 	car.set_script(CAR_SCRIPT)
 	car.position = Vector3(3, 0.55, 0)
-	add_child(car)
 	var body_shape := CollisionShape3D.new()
 	var box_shape := BoxShape3D.new()
-	box_shape.size = Vector3(2.2, 1.1, 4.1)
+	box_shape.size = Vector3(2.16, 1.31, 4.9)
 	body_shape.shape = box_shape
 	car.add_child(body_shape)
 	if car_scene != null:
 		var vehicle_model := car_scene.instantiate() as Node3D
 		vehicle_model.name = "DetailedVehicle"
-		vehicle_model.scale = Vector3.ONE * 2.1
+		vehicle_model.scale = Vector3.ONE
+		vehicle_model.rotation.y = PI
 		car.add_child(vehicle_model)
 	var cam := Camera3D.new()
 	cam.name = "Camera3D"
@@ -275,6 +275,7 @@ func create_car() -> void:
 	cam.rotation_degrees = Vector3(-16, 0, 0)
 	cam.current = false
 	car.add_child(cam)
+	add_child(car)
 
 func create_hud() -> void:
 	var hud := CanvasLayer.new()
@@ -326,11 +327,12 @@ func create_ambient_population() -> void:
 			traffic_car.set("movement_route", traffic_route)
 			traffic_car.set("move_speed", 6.0 + float(i % 2) * 1.2)
 			traffic_car.set("start_index", i)
-			add_child(traffic_car)
 			var model := car_scene.instantiate() as Node3D
-			model.scale = Vector3.ONE * 2.1
+			model.scale = Vector3.ONE
+			model.rotation.y = PI
 			traffic_car.add_child(model)
 			apply_visibility_range(model, 180.0)
+			add_child(traffic_car)
 
 func apply_visibility_range(node: Node, max_distance: float) -> void:
 	if node is GeometryInstance3D:
