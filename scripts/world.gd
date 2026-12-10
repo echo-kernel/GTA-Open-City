@@ -127,6 +127,8 @@ func _process(_delta: float) -> void:
 		var distance := roundi(player.global_position.distance_to(mission_targets[mission_index]))
 		message_label.text = "DELIVERY MISSION  •  GET IN THE CAR  •  %dm" % distance
 
+	message_label.text += "  •  WANTED %d  •  $%d" % [wanted_level, wallet]
+
 func create_city_services() -> void:
 	shop_locations.clear()
 	add_landmark("POLICE DEPARTMENT", Vector3(-120, 0, -120), Vector3(25, 8, 18), Color(0.12, 0.20, 0.30))
