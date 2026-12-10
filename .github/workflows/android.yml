@@ -74,7 +74,15 @@ jobs:
           cp /tmp/godot-templates/templates/android_release.apk "$HOME/.local/share/godot/export_templates/4.3.stable/"
           ls -lh "$HOME/.local/share/godot/export_templates/4.3.stable/"
 
+      - name: Restore optimized 3D asset cache
+        id: asset-cache
+        uses: actions/cache@v4
+        with:
+          path: assets
+          key: opencity-optimized-assets-v1
+
       - name: Download realistic CC0 3D assets
+        if: steps.asset-cache.outputs.cache-hit != 'true'
         shell: bash
         run: |
           set -euxo pipefail
