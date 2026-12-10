@@ -502,17 +502,17 @@ func create_hud() -> void:
 
 
 func create_service_vehicles() -> void:
-	spawn_drivable_vehicle("police", "Indian Police SUV", Vector3(-14, 0.15, -12), 2.4, Vector3(2.3, 1.35, 4.8), 30.0)
-	spawn_drivable_vehicle("ambulance", "Ambulance", Vector3(14, 0.15, -12), 2.5, Vector3(2.4, 1.8, 5.5), 24.0)
-	spawn_drivable_vehicle("motorcycle", "Police Motorcycle", Vector3(-16, 0.15, 12), 2.2, Vector3(0.95, 1.2, 2.5), 34.0)
+	spawn_drivable_vehicle("police", "Indian Police SUV", Vector3(0, 0.15, -20), 2.4, Vector3(2.3, 1.35, 4.8), 30.0)
+	spawn_drivable_vehicle("ambulance", "Ambulance", Vector3(0, 0.15, 20), 2.5, Vector3(2.4, 1.8, 5.5), 24.0)
+	spawn_drivable_vehicle("motorcycle", "Police Motorcycle", Vector3(-40, 0.15, 0), 2.2, Vector3(0.95, 1.2, 2.5), 34.0)
 	spawn_drivable_vehicle("bus", "City Bus", Vector3(40, 0.15, 80), 4.2, Vector3(2.7, 3.4, 10.0), 18.0)
-	spawn_drivable_vehicle("military", "Military Utility Truck", Vector3(-120, 0.15, 140), 2.5, Vector3(2.5, 2.2, 5.6), 26.0)
+	spawn_drivable_vehicle("military", "Military Utility Truck", Vector3(-40, 0.15, 40), 2.5, Vector3(2.5, 2.2, 5.6), 26.0)
 	var helicopter_scene: PackedScene = emergency_scenes.get("helicopter")
 	if helicopter_scene != null:
 		var helicopter := CharacterBody3D.new()
 		helicopter.name = "PoliceHelicopter"
 		helicopter.set_script(HELICOPTER_SCRIPT)
-		helicopter.position = Vector3(120, 0.8, 145)
+		helicopter.position = Vector3(40, 12.0, -40)
 		var helicopter_collision := CollisionShape3D.new()
 		var helicopter_shape := BoxShape3D.new()
 		helicopter_shape.size = Vector3(3.5, 1.8, 7.0)
@@ -548,21 +548,21 @@ func spawn_drivable_vehicle(asset_key: String, title: String, location: Vector3,
 			Vector3(80, 0.15, -80), Vector3(80, 0.15, 80)
 		]))
 		vehicle.set("auto_drive", true)
-	var collision := CollisionShape3D.new()
-	var box := BoxShape3D.new()
-	box.size = body_size
-	collision.shape = box
-	collision.position.y = body_size.y * 0.5
-	vehicle.add_child(collision)
 	var model := vehicle_scene.instantiate() as Node3D
 	model.name = "DetailedVehicle"
 	model.scale = Vector3.ONE * model_scale
 	model.rotation.y = PI
 	vehicle.add_child(model)
-	place_model_on_ground(model)
+	var bounds := place_model_on_ground(model)
+	var collision := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(maxf(bounds.size.x * 0.82, body_size.x * 0.8), maxf(bounds.size.y * 0.82, body_size.y * 0.8), maxf(bounds.size.z * 0.82, body_size.z * 0.8))
+	collision.shape = box
+	collision.position = model.position + bounds.position + bounds.size * 0.5
+	vehicle.add_child(collision)
 	var camera := Camera3D.new()
 	camera.name = "Camera3D"
-	camera.position = Vector3(0, body_size.y + 2.0, body_size.z * 1.5)
+	camera.position = Vector3(0, maxf(bounds.size.y + 1.6, 3.0), maxf(bounds.size.z * 1.25, 6.0))
 	camera.rotation_degrees = Vector3(-14, 0, 0)
 	camera.current = false
 	vehicle.add_child(camera)
