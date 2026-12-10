@@ -420,7 +420,7 @@ func generate_city() -> void:
 				var box_shape := BoxShape3D.new()
 				box_shape.size = Vector3(maxf(bounds.size.x * 0.88, 2.0), maxf(bounds.size.y, 2.0), maxf(bounds.size.z * 0.88, 2.0))
 				shape.shape = box_shape
-				shape.position = model.position + bounds.position + bounds.size * 0.5
+				shape.position = bounds.position + bounds.size * 0.5
 				structure.add_child(shape)
 
 func create_player() -> void:
@@ -558,7 +558,7 @@ func spawn_drivable_vehicle(asset_key: String, title: String, location: Vector3,
 	var box := BoxShape3D.new()
 	box.size = Vector3(maxf(bounds.size.x * 0.82, body_size.x * 0.8), maxf(bounds.size.y * 0.82, body_size.y * 0.8), maxf(bounds.size.z * 0.82, body_size.z * 0.8))
 	collision.shape = box
-	collision.position = model.position + bounds.position + bounds.size * 0.5
+	collision.position = bounds.position + bounds.size * 0.5
 	vehicle.add_child(collision)
 	var camera := Camera3D.new()
 	camera.name = "Camera3D"
@@ -645,7 +645,10 @@ func place_model_on_ground(model: Node3D) -> AABB:
 func get_model_bounds(root_node: Node3D) -> AABB:
 	var bounds := AABB()
 	var has_point := false
-	var inverse := root_node.global_transform.affine_inverse()
+	var parent_node := root_node.get_parent() as Node3D
+	if parent_node == null:
+		return bounds
+	var inverse := parent_node.global_transform.affine_inverse()
 	var meshes: Array[Node] = []
 	_collect_mesh_nodes(root_node, meshes)
 	for item in meshes:
