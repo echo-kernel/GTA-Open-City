@@ -257,11 +257,12 @@ func create_car() -> void:
 	car = CharacterBody3D.new()
 	car.name = "SportsCar"
 	car.set_script(CAR_SCRIPT)
-	car.position = Vector3(3, 0.55, 0)
+	car.position = Vector3(3, -0.10, 0)
 	var body_shape := CollisionShape3D.new()
 	var box_shape := BoxShape3D.new()
 	box_shape.size = Vector3(2.16, 1.31, 4.9)
 	body_shape.shape = box_shape
+	body_shape.position.y = 0.655
 	car.add_child(body_shape)
 	if car_scene != null:
 		var vehicle_model := car_scene.instantiate() as Node3D
