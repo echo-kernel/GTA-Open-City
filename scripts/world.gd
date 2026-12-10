@@ -26,6 +26,9 @@ var building_scenes: Array[PackedScene] = []
 var human_scene: PackedScene
 var human_scenes: Array[PackedScene] = []
 var car_scene: PackedScene
+var emergency_scenes: Dictionary = {}
+var driveable_vehicles: Array[Node3D] = []
+var nearest_vehicle: Node3D = null
 var street_lamp_scene: PackedScene
 var mission_targets: Array[Vector3] = [Vector3(80.0, -0.1, 80.0), Vector3(-80.0, -0.1, 80.0), Vector3(-80.0, -0.1, -80.0)]
 var mission_index := 0
@@ -46,6 +49,7 @@ func _ready() -> void:
 	create_street_lights()
 	create_player()
 	create_car()
+	create_service_vehicles()
 	create_ambient_population()
 	create_hud()
 	create_mission_marker()
@@ -64,6 +68,7 @@ func load_game_assets() -> void:
 		if loaded_building != null:
 			building_scenes.append(loaded_building)
 	car_scene = load(CAR_MODEL) as PackedScene
+	emergency_scenes = {"police": load("res://assets/indian_police_car.glb") as PackedScene, "ambulance": load("res://assets/ambulance.glb") as PackedScene, "helicopter": load("res://assets/police_helicopter.glb") as PackedScene, "motorcycle": load("res://assets/police_motorcycle.glb") as PackedScene, "bus": load("res://assets/city_bus.glb") as PackedScene, "military": load("res://assets/military_truck.glb") as PackedScene}
 	street_lamp_scene = load(STREET_LAMP_MODEL) as PackedScene
 	if street_lamp_scene == null:
 		push_error("Street lamp model failed to import.")
@@ -73,14 +78,26 @@ func load_game_assets() -> void:
 func _process(_delta: float) -> void:
 	if player == null or car == null or message_label == null:
 		return
-	var driving := player.get("active_vehicle") != null
+	var active_vehicle: Node3D = player.get("active_vehicle")
+	var driving := active_vehicle != null
 	update_city_interactions(get_process_delta_time())
+	nearby_car = false
+	nearest_vehicle = null
+	if not driving:
+		var nearest_distance := 5.5
+		for vehicle in driveable_vehicles:
+			if is_instance_valid(vehicle):
+				var vehicle_distance := player.global_position.distance_to(vehicle.global_position)
+				if vehicle_distance < nearest_distance:
+					nearest_distance = vehicle_distance
+					nearest_vehicle = vehicle
+		nearby_car = nearest_vehicle != null
 	if Input.is_action_just_pressed("interact"):
 		if nearby_shop.size() > 0:
 			use_nearby_shop()
-		elif not driving and nearby_car:
-			player.call("enter_vehicle", car)
-	var actor_position: Vector3 = car.global_position if driving else player.global_position
+		elif not driving and nearest_vehicle != null:
+			player.call("enter_vehicle", nearest_vehicle)
+	var actor_position: Vector3 = active_vehicle.global_position if driving else player.global_position
 	if mission_index < mission_targets.size() and actor_position.distance_to(mission_targets[mission_index]) < 6.0:
 		mission_cash += 2500
 		wallet += 2500
@@ -449,6 +466,7 @@ func create_car() -> void:
 	cam.current = false
 	car.add_child(cam)
 	add_child(car)
+	driveable_vehicles.append(car)
 
 func create_hud() -> void:
 	var hud := CanvasLayer.new()
