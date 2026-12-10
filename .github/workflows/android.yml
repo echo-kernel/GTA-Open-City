@@ -44,6 +44,11 @@ jobs:
           echo "ANDROID_HOME=$SDK_ROOT"
           java -version
 
+      - name: Install download utilities
+        run: |
+          apt-get update
+          apt-get install -y curl unzip
+
       - name: Install matching Godot 4.3 export templates
         shell: bash
         run: |
