@@ -5,6 +5,10 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+concurrency:
+  group: open-city-android-main
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
