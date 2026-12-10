@@ -29,6 +29,8 @@ func _initialize() -> void:
 			push_error("ASSET_SMOKE_FAILED: could not instantiate " + path)
 			failed = true
 			continue
+		if not validate_mesh_nodes(instance, path):
+			failed = true
 		if path == "res://assets/city_car.glb":
 			for part_name in ["wheel_FL", "wheel_FR", "wheel_RL", "wheel_RR", "steer_FL", "steer_FR"]:
 				if find_named_node(instance, part_name) == null:
@@ -48,7 +50,7 @@ func _initialize() -> void:
 	if failed:
 		quit(1)
 	else:
-		print("ASSET_SMOKE_OK: all 10 world and character GLB assets loaded; humanoid rigs and clips verified.")
+		print("ASSET_SMOKE_OK: all 11 world and character GLB assets loaded; meshes, humanoid rigs and clips verified.")
 		quit(0)
 
 func find_animation_player(node: Node) -> AnimationPlayer:
@@ -68,3 +70,13 @@ func find_named_node(node: Node, target_name: String) -> Node:
 		if found != null:
 			return found
 	return null
+
+func validate_mesh_nodes(node: Node, asset_path: String) -> bool:
+	var valid := true
+	if node is MeshInstance3D and (node as MeshInstance3D).mesh == null:
+		push_error("ASSET_SMOKE_FAILED: null mesh node " + node.name + " in " + asset_path)
+		valid = false
+	for child in node.get_children():
+		if not validate_mesh_nodes(child, asset_path):
+			valid = false
+	return valid
