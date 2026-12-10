@@ -206,10 +206,12 @@ func generate_city() -> void:
 				add_child(structure)
 				var model := model_scene.instantiate() as Node3D
 				model.scale = Vector3.ONE * scale_factor
-				model.rotation.y = float(rng.randi_range(0, 3)) * PI * 0.5
+				var model_rotation := float(rng.randi_range(0, 3)) * PI * 0.5
+				model.rotation.y = model_rotation
 				structure.add_child(model)
 				apply_visibility_range(model, 260.0)
 				var shape := CollisionShape3D.new()
+				shape.rotation.y = model_rotation
 				var box_shape := BoxShape3D.new()
 				box_shape.size = dims * Vector3(0.88, 1.0, 0.88)
 				shape.shape = box_shape
