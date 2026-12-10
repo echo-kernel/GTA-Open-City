@@ -54,6 +54,23 @@ func _ready() -> void:
 	add_action_button(driving_controls, "BRAKE", "move_back", Vector2(78, 64))
 	add_action_button(driving_controls, "GAS", "move_forward", Vector2(78, 64))
 	add_action_button(driving_controls, "EXIT", "interact", Vector2(78, 64))
+
+	var arena_button := Button.new()
+	arena_button.name = "ArenaShooterSection"
+	arena_button.text = "2D ARENA"
+	arena_button.anchor_left = 0.78
+	arena_button.anchor_top = 0.02
+	arena_button.anchor_right = 0.98
+	arena_button.anchor_bottom = 0.10
+	arena_button.offset_left = 0
+	arena_button.offset_top = 0
+	arena_button.offset_right = 0
+	arena_button.offset_bottom = 0
+	arena_button.focus_mode = Control.FOCUS_NONE
+	arena_button.add_theme_font_size_override("font_size", 16)
+	arena_button.pressed.connect(_open_arena_shooter)
+	add_child(arena_button)
+
 	steering_controls.visible = false
 	driving_controls.visible = false
 
@@ -155,3 +172,6 @@ func add_action_button(parent: Control, title: String, action: String, button_si
 	button.button_down.connect(func(): Input.action_press(action))
 	button.button_up.connect(func(): Input.action_release(action))
 	button.mouse_exited.connect(func(): Input.action_release(action))
+
+func _open_arena_shooter() -> void:
+	get_tree().change_scene_to_file("res://ArenaShooter.tscn")
