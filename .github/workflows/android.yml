@@ -101,8 +101,8 @@ jobs:
             gltfpack -i "assets/$model.glb" -o "/tmp/$model.compat.glb" -noq -kn -km -ke
             mv "/tmp/$model.compat.glb" "assets/$model.glb"
           done
-          magick assets/road_color.jpg -resize 1024x1024\> -strip -quality 82 assets/road_color_optimized.jpg
-          magick assets/road_normal.jpg -resize 1024x1024\> -strip -quality 78 assets/road_normal_optimized.jpg
+          convert assets/road_color.jpg -resize 1024x1024\> -strip -quality 82 assets/road_color_optimized.jpg
+          convert assets/road_normal.jpg -resize 1024x1024\> -strip -quality 78 assets/road_normal_optimized.jpg
           mv assets/road_color_optimized.jpg assets/road_color.jpg
           mv assets/road_normal_optimized.jpg assets/road_normal.jpg
           test -s assets/realistic_human.glb
