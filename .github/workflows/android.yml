@@ -109,11 +109,13 @@ jobs:
           unzip -o /tmp/road-texture.zip -d /tmp/road-texture
           find /tmp/road-texture -type f -iname '*Color.jpg' -o -iname '*Color.png' | head -n 1 | xargs -r -I{} cp "{}" assets/road_color.jpg
           find /tmp/road-texture -type f -iname '*NormalGL.jpg' -o -iname '*NormalGL.png' | head -n 1 | xargs -r -I{} cp "{}" assets/road_normal.jpg
-          npm install --global gltfpack
+          npm install --global gltfpack @gltf-transform/cli
           for model in realistic_human road_worker hiker dog_walker city_building office_tower apartment_block roadside_diner roadside_motel city_car city_street_lamp indian_police_car ambulance police_helicopter police_motorcycle city_bus military_truck; do
+            # Dequantize source assets first: Godot 4.3 does not reliably import KHR_mesh_quantization.
+            gltf-transform dequantize "assets/$model.glb" "/tmp/$model.dequant.glb"
             case "$model" in
-              realistic_human|road_worker|hiker|dog_walker) gltfpack -i "assets/$model.glb" -o "/tmp/$model.compat.glb" -noq -kn -km -ke ;;
-              *) gltfpack -i "assets/$model.glb" -o "/tmp/$model.compat.glb" -si 0.85 -kn -km -ke ;;
+              realistic_human|road_worker|hiker|dog_walker) gltfpack -i "/tmp/$model.dequant.glb" -o "/tmp/$model.compat.glb" -noq -kn -km -ke ;;
+              *) gltfpack -i "/tmp/$model.dequant.glb" -o "/tmp/$model.compat.glb" -noq -si 0.85 -kn -km -ke ;;
             esac
             mv "/tmp/$model.compat.glb" "assets/$model.glb"
           done
