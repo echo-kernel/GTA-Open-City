@@ -167,17 +167,57 @@ func add_road_surface(pos: Vector3, size: Vector2, rotation_y := 0.0) -> void:
 	road.rotation.y = rotation_y
 	add_child(road)
 
+func create_island_coast() -> void:
+	var sand := make_material(Color(0.78, 0.68, 0.48), 0.95)
+	var water_material := StandardMaterial3D.new()
+	water_material.albedo_color = Color(0.025, 0.24, 0.38, 0.92)
+	water_material.roughness = 0.24
+	water_material.metallic = 0.12
+	water_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var ocean := MeshInstance3D.new()
+	ocean.name = "SurroundingOcean"
+	var ocean_mesh := PlaneMesh.new()
+	ocean_mesh.size = Vector2(900, 900)
+	ocean_mesh.material = water_material
+	ocean.mesh = ocean_mesh
+	ocean.position = Vector3(0, -1.35, 0)
+	add_child(ocean)
+	var beach := StaticBody3D.new()
+	beach.name = "SandyBeachPerimeter"
+	add_child(beach)
+	var strips := [
+		[Vector3(0, -0.08, -169), Vector3(360, 0.65, 18)],
+		[Vector3(0, -0.08, 169), Vector3(360, 0.65, 18)],
+		[Vector3(-169, -0.08, 0), Vector3(18, 0.65, 320)],
+		[Vector3(169, -0.08, 0), Vector3(18, 0.65, 320)]
+	]
+	for item in strips:
+		var mesh := MeshInstance3D.new()
+		var box := BoxMesh.new()
+		box.size = item[1]
+		box.material = sand
+		mesh.mesh = box
+		mesh.position = item[0]
+		beach.add_child(mesh)
+		var shape := CollisionShape3D.new()
+		var collision_box := BoxShape3D.new()
+		collision_box.size = item[1]
+		shape.shape = collision_box
+		shape.position = item[0]
+		beach.add_child(shape)
+
 func generate_city() -> void:
 	var ground_mat := make_material(Color(0.20, 0.25, 0.19))
-	add_box(self, Vector3(0, -0.7, 0), Vector3(320, 1, 320), ground_mat)
+	add_box(self, Vector3(0, -1.0, 0), Vector3(320, 2.0, 320), ground_mat)
+	create_island_coast()
 	var concrete := make_material(Color(0.42, 0.43, 0.42))
 	for i in range(-3, 4):
 		var lane_pos := float(i * 40)
 		add_road_surface(Vector3(0, -0.115, lane_pos), Vector2(320, 13))
 		add_road_surface(Vector3(lane_pos, -0.11, 0), Vector2(320, 13), PI / 2.0)
 		for side in [-1, 1]:
-			add_box(self, Vector3(0, 0.02, lane_pos + side * 7.5), Vector3(320, 0.18, 1.0), concrete, false)
-			add_box(self, Vector3(lane_pos + side * 7.5, 0.02, 0), Vector3(1.0, 0.18, 320), concrete, false)
+			add_box(self, Vector3(0, 0.02, lane_pos + side * 7.5), Vector3(320, 0.18, 1.0), concrete, true)
+			add_box(self, Vector3(lane_pos + side * 7.5, 0.02, 0), Vector3(1.0, 0.18, 320), concrete, true)
 		for dash in range(-9, 10):
 			var mark := MeshInstance3D.new()
 			var mark_mesh := BoxMesh.new()
@@ -199,7 +239,7 @@ func generate_city() -> void:
 	for x in range(-3, 3):
 		for z in range(-3, 3):
 			var center := Vector3(x * 40 + 20, 0, z * 40 + 20)
-			add_box(self, center + Vector3(0, 0.12, 0), Vector3(32, 0.24, 32), concrete, false)
+			add_box(self, center + Vector3(0, 0.12, 0), Vector3(32, 0.24, 32), concrete, true)
 			for n in range(2):
 				if building_scenes.is_empty():
 					continue
@@ -245,7 +285,7 @@ func create_player() -> void:
 	player = CharacterBody3D.new()
 	player.name = "Player"
 	player.set_script(PLAYER_SCRIPT)
-	player.position = Vector3(-5, 1, 0)
+	player.position = Vector3(-5, 1.5, 0)
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = 0.36
 	capsule.height = 1.8
