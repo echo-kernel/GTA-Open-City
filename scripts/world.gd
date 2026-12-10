@@ -22,6 +22,7 @@ func _ready() -> void:
 	generate_city()
 	create_player()
 	create_car()
+	create_ambient_population()
 	create_hud()
 
 func load_game_assets() -> void:
@@ -244,3 +245,45 @@ func create_hud() -> void:
 	message_label.position = Vector2(18, 18)
 	message_label.add_theme_font_size_override("font_size", 22)
 	hud.add_child(message_label)
+
+func create_ambient_population() -> void:
+	var actor_script = preload("res://scripts/ambient_actor.gd")
+	if human_scene != null:
+		for i in range(6):
+			var lane := float(i % 3)
+			var row := float(i / 3)
+			var start := Vector3(-17.0 + lane * 12.0, 0.0, 11.0 + row * 3.0)
+			var route := PackedVector3Array([
+				start,
+				start + Vector3(7.0, 0.0, 0.0),
+				start + Vector3(10.0, 0.0, 4.0),
+				start + Vector3(2.0, 0.0, 4.0)
+			])
+			var pedestrian := Node3D.new()
+			pedestrian.name = "Pedestrian_%02d" % i
+			pedestrian.set_script(actor_script)
+			pedestrian.set("movement_route", route)
+			pedestrian.set("move_speed", 1.15)
+			pedestrian.set("start_index", 0)
+			add_child(pedestrian)
+			var model := human_scene.instantiate() as Node3D
+			model.scale = Vector3.ONE * 0.95
+			pedestrian.add_child(model)
+	if car_scene != null:
+		var traffic_route := PackedVector3Array([
+			Vector3(-140.0, 0.0, -80.0),
+			Vector3(140.0, 0.0, -80.0),
+			Vector3(140.0, 0.0, 80.0),
+			Vector3(-140.0, 0.0, 80.0)
+		])
+		for i in range(4):
+			var traffic_car := Node3D.new()
+			traffic_car.name = "TrafficCar_%02d" % i
+			traffic_car.set_script(actor_script)
+			traffic_car.set("movement_route", traffic_route)
+			traffic_car.set("move_speed", 6.0 + float(i % 2) * 1.2)
+			traffic_car.set("start_index", i)
+			add_child(traffic_car)
+			var model := car_scene.instantiate() as Node3D
+			model.scale = Vector3.ONE * 2.1
+			traffic_car.add_child(model)
