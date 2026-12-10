@@ -42,6 +42,7 @@ func _ready() -> void:
 	create_ambient_population()
 	create_hud()
 	create_mission_marker()
+	validate_runtime_meshes(self)
 
 func load_game_assets() -> void:
 	human_scenes.clear()
@@ -423,3 +424,9 @@ func update_mission_marker() -> void:
 	if mission_marker != null and mission_index < mission_targets.size():
 		mission_marker.global_position = mission_targets[mission_index]
 		mission_marker.visible = true
+
+func validate_runtime_meshes(node: Node) -> void:
+	if node is MeshInstance3D and (node as MeshInstance3D).mesh == null:
+		push_error("NULL_RUNTIME_MESH: " + str(node.get_path()))
+	for child in node.get_children():
+		validate_runtime_meshes(child)
