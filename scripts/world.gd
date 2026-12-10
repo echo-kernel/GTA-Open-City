@@ -141,15 +141,7 @@ func create_player() -> void:
 	collision.shape = capsule
 	collision.position.y = 0.9
 	player.add_child(collision)
-	var visual := MeshInstance3D.new()
-	visual.name = "Visual"
-	var body_mesh := CapsuleMesh.new()
-	body_mesh.radius = 0.42
-	body_mesh.height = 1.8
-	body_mesh.material = make_material(Color(0.12, 0.34, 0.72))
-	visual.mesh = body_mesh
-	visual.position.y = 0.9
-	player.add_child(visual)
+	create_humanoid_visual(player)
 	var pivot := Node3D.new()
 	pivot.name = "CameraPivot"
 	pivot.position.y = 1.5
@@ -204,3 +196,80 @@ func create_hud() -> void:
 	message_label.position = Vector2(18, 18)
 	message_label.add_theme_font_size_override("font_size", 22)
 	hud.add_child(message_label)
+
+func make_capsule_part(parent: Node3D, part_name: String, radius: float, height: float, pos: Vector3, material: Material) -> MeshInstance3D:
+	var part := MeshInstance3D.new()
+	part.name = part_name
+	var mesh := CapsuleMesh.new()
+	mesh.radius = radius
+	mesh.height = height
+	mesh.material = material
+	part.mesh = mesh
+	part.position = pos
+	parent.add_child(part)
+	return part
+
+func create_humanoid_visual(target: Node3D) -> void:
+	var visual := Node3D.new()
+	visual.name = "Visual"
+	target.add_child(visual)
+	var jacket := make_material(Color(0.055, 0.16, 0.32), 0.78)
+	var pants := make_material(Color(0.075, 0.09, 0.12), 0.9)
+	var skin := make_material(Color(0.68, 0.43, 0.29), 0.82)
+	var shoes := make_material(Color(0.025, 0.028, 0.035), 0.65)
+	var torso := make_capsule_part(visual, "Torso", 0.29, 0.82, Vector3(0, 1.22, 0), jacket)
+	torso.scale = Vector3(1.0, 1.0, 0.78)
+	var neck := make_capsule_part(visual, "Neck", 0.105, 0.22, Vector3(0, 1.72, 0), skin)
+	var head := MeshInstance3D.new()
+	head.name = "Head"
+	var head_mesh := SphereMesh.new()
+	head_mesh.radius = 0.235
+	head_mesh.height = 0.47
+	head_mesh.material = skin
+	head.mesh = head_mesh
+	head.position = Vector3(0, 1.99, 0)
+	visual.add_child(head)
+	var hair := MeshInstance3D.new()
+	hair.name = "Hair"
+	var hair_mesh := SphereMesh.new()
+	hair_mesh.radius = 0.24
+	hair_mesh.height = 0.19
+	hair_mesh.material = make_material(Color(0.055, 0.035, 0.025))
+	hair.mesh = hair_mesh
+	hair.position = Vector3(0, 2.13, 0.015)
+	visual.add_child(hair)
+	for side in [-1, 1]:
+		var arm := Node3D.new()
+		arm.name = "LeftArm" if side == -1 else "RightArm"
+		arm.position = Vector3(side * 0.34, 1.52, 0)
+		visual.add_child(arm)
+		make_capsule_part(arm, "UpperSleeve", 0.115, 0.52, Vector3(0, -0.25, 0), jacket)
+		var forearm := Node3D.new()
+		forearm.name = "Forearm"
+		forearm.position.y = -0.48
+		arm.add_child(forearm)
+		make_capsule_part(forearm, "SkinForearm", 0.085, 0.43, Vector3(0, -0.19, 0), skin)
+		var hand := MeshInstance3D.new()
+		var hand_mesh := SphereMesh.new()
+		hand_mesh.radius = 0.09
+		hand_mesh.height = 0.16
+		hand_mesh.material = skin
+		hand.mesh = hand_mesh
+		hand.position = Vector3(0, -0.43, 0)
+		forearm.add_child(hand)
+		var leg := Node3D.new()
+		leg.name = "LeftLeg" if side == -1 else "RightLeg"
+		leg.position = Vector3(side * 0.15, 0.88, 0)
+		visual.add_child(leg)
+		make_capsule_part(leg, "Thigh", 0.145, 0.56, Vector3(0, -0.27, 0), pants)
+		var shin := Node3D.new()
+		shin.position.y = -0.53
+		leg.add_child(shin)
+		make_capsule_part(shin, "Shin", 0.105, 0.48, Vector3(0, -0.22, 0), pants)
+		var shoe := MeshInstance3D.new()
+		var shoe_mesh := BoxMesh.new()
+		shoe_mesh.size = Vector3(0.22, 0.13, 0.34)
+		shoe_mesh.material = shoes
+		shoe.mesh = shoe_mesh
+		shoe.position = Vector3(0, -0.48, -0.075)
+		shin.add_child(shoe)
