@@ -51,7 +51,7 @@ jobs:
       - name: Install download utilities
         run: |
           apt-get update
-          apt-get install -y curl unzip
+          apt-get install -y curl unzip python3
 
       - name: Install matching Godot 4.3 export templates
         shell: bash
