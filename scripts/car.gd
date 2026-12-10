@@ -9,6 +9,9 @@ var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var wheel_nodes: Array[Node3D] = []
 var steer_nodes: Array[Node3D] = []
 var steering_wheel: Node3D
+var auto_drive := false
+var auto_route := PackedVector3Array()
+var auto_route_index := 0
 
 func _ready() -> void:
 	var vehicle_model := get_node_or_null("DetailedVehicle")
@@ -33,6 +36,19 @@ func _physics_process(delta: float) -> void:
 		speed = move_toward(speed, throttle * max_speed, acceleration * delta)
 		if abs(speed) > 0.5:
 			rotate_y(-steering_input * turn_speed * delta * sign(speed))
+	elif auto_drive and auto_route.size() > 1:
+		var target := auto_route[auto_route_index]
+		var offset := target - global_position
+		offset.y = 0.0
+		if offset.length() < 4.0:
+			auto_route_index = (auto_route_index + 1) % auto_route.size()
+			target = auto_route[auto_route_index]
+			offset = target - global_position
+			offset.y = 0.0
+		var direction := offset.normalized()
+		var desired_yaw := atan2(-direction.x, -direction.z)
+		rotation.y = lerp_angle(rotation.y, desired_yaw, minf(1.0, turn_speed * delta))
+		speed = move_toward(speed, max_speed * 0.62, acceleration * 0.55 * delta)
 	else:
 		speed = move_toward(speed, 0.0, acceleration * delta * 0.5)
 	velocity.x = -global_transform.basis.z.x * speed
@@ -58,4 +74,5 @@ func set_driver(player: Node) -> void:
 func remove_driver() -> void:
 	driver = null
 	$Camera3D.current = false
-	speed = 0.0
+	if not auto_drive:
+		speed = 0.0
