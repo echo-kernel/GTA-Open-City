@@ -69,7 +69,10 @@ jobs:
         run: |
           set -euxo pipefail
           mkdir -p assets
-          curl -fL --retry 3 "https://cdn.mint.gg/owned-artifacts/66a66d41a30b6a5bd779dc4ee29fdd227531e837ae01ad8a8e3ba9b9f8fb3c6b" -o assets/realistic_human.glb
+          curl -fL --retry 3 "https://tevy.dev/models/casual-walker/v1/lod0.glb" -o assets/realistic_human.glb
+          curl -fL --retry 3 "https://tevy.dev/models/road-worker/v1/lod0.glb" -o assets/road_worker.glb
+          curl -fL --retry 3 "https://tevy.dev/models/hiker/v1/lod0.glb" -o assets/hiker.glb
+          curl -fL --retry 3 "https://tevy.dev/models/dog-walker/v1/lod0.glb" -o assets/dog_walker.glb
           curl -fL --retry 3 "https://cdn.mint.gg/owned-artifacts/45dece1a5ddba598c2d931ff6c5715c9efe5457bd4642381aed5af4e02e15aed" -o assets/city_building.glb
           curl -fL --retry 3 "https://cdn.mint.gg/owned-artifacts/3813934feb63127fbfd85f8a1fa064a7411cea0307b5ded2b934db55f7f2dc6f" -o assets/office_tower.glb
           curl -fL --retry 3 "https://cdn.mint.gg/owned-artifacts/42a0f99062bfefa9120f20c6cc3c3697fb1585c9099beef04576a3668bbfea78" -o assets/city_car.glb
@@ -79,6 +82,9 @@ jobs:
           find /tmp/road-texture -type f -iname '*Color.jpg' -o -iname '*Color.png' | head -n 1 | xargs -r -I{} cp "{}" assets/road_color.jpg
           find /tmp/road-texture -type f -iname '*NormalGL.jpg' -o -iname '*NormalGL.png' | head -n 1 | xargs -r -I{} cp "{}" assets/road_normal.jpg
           test -s assets/realistic_human.glb
+          test -s assets/road_worker.glb
+          test -s assets/hiker.glb
+          test -s assets/dog_walker.glb
           test -s assets/city_building.glb
           test -s assets/office_tower.glb
           test -s assets/city_car.glb
