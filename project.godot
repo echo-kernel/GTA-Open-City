@@ -1,9 +1,9 @@
 config_version=5
 
 [application]
-config/name="Open City"
+config/name="Open City Games"
 config/icon="res://icon.svg"
-run/main_scene="res://Main.tscn"
+run/main_scene="res://GameLauncher.tscn"
 config/features=PackedStringArray("4.3", "GL Compatibility")
 
 [display]
