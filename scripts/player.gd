@@ -12,8 +12,8 @@ var idle_animation := ""
 var walk_animation := ""
 var run_animation := ""
 var active_animation := ""
-@onready var camera_pivot: Node3D = $CameraPivot
-@onready var camera: Camera3D = find_child("Camera3D", true, false) as Camera3D
+var camera_pivot: Node3D
+var camera: Camera3D
 @onready var visual: Node3D = $Visual
 
 func _ready() -> void:
