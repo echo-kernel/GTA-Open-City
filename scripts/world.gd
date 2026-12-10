@@ -183,15 +183,18 @@ func use_nearby_shop() -> void:
 		player.set("health", player.get("max_health"))
 	elif kind == "repair":
 		wallet -= price
+		inventory["repair_kits"] += 1
 	elif kind == "clothes":
 		wallet -= price
+		inventory["clothing"] += 1
 	elif kind == "food":
 		wallet -= price
+		inventory["food"] += 1
+		player.set("health", minf(player.get("max_health"), player.get("health") + 15.0))
 	elif kind == "ammo":
 		wallet -= price
-		wanted_level = mini(5, wanted_level + 1)
-		wanted_decay = 0.0
-	message_label.text = "%s PURCHASED  •  CASH $%d" % [nearby_shop["title"], wallet]
+		inventory["ammo"] += 12
+	message_label.text = "%s BOUGHT  •  CASH $%d  •  AMMO %d" % [nearby_shop["title"], wallet, inventory["ammo"]]
 	nearby_shop = {}
 
 func create_environment() -> void:
