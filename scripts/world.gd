@@ -31,11 +31,17 @@ var mission_targets: Array[Vector3] = [Vector3(80.0, -0.1, 80.0), Vector3(-80.0,
 var mission_index := 0
 var mission_cash := 0
 var mission_marker: Node3D
+var wallet := 5000
+var wanted_level := 0
+var wanted_decay := 0.0
+var shop_locations: Array[Dictionary] = []
+var nearby_shop: Dictionary = {}
 
 func _ready() -> void:
 	load_game_assets()
 	create_environment()
 	generate_city()
+	create_city_services()
 	create_street_lights()
 	create_player()
 	create_car()
@@ -67,17 +73,21 @@ func _process(_delta: float) -> void:
 	if player == null or car == null or message_label == null:
 		return
 	var driving := player.get("active_vehicle") != null
+	update_city_interactions(get_process_delta_time())
 	var actor_position: Vector3 = car.global_position if driving else player.global_position
 	if mission_index < mission_targets.size() and actor_position.distance_to(mission_targets[mission_index]) < 6.0:
 		mission_cash += 2500
+		wallet += 2500
 		mission_index += 1
 		if mission_index < mission_targets.size():
 			update_mission_marker()
 		else:
 			mission_marker.visible = false
 	nearby_car = not driving and player.global_position.distance_to(car.global_position) < 5.0
-	if mission_index >= mission_targets.size():
-		message_label.text = "DELIVERY COMPLETE  •  CASH  $%d" % mission_cash
+	if nearby_shop.size() > 0:
+		message_label.text = "TAP INTERACT  •  %s  •  $%d  •  WALLET $%d" % [nearby_shop["title"], nearby_shop["price"], wallet]
+	elif mission_index >= mission_targets.size():
+		message_label.text = "DELIVERY COMPLETE  •  CASH  $%d  •  WALLET $%d" % [mission_cash, wallet]
 	elif driving:
 		var distance := roundi(actor_position.distance_to(mission_targets[mission_index]))
 		message_label.text = "DELIVERY RUN  •  CHECKPOINT %d/3  •  %dm  •  $%d" % [mission_index + 1, distance, mission_cash]
@@ -89,8 +99,102 @@ func _process(_delta: float) -> void:
 		message_label.text = "DELIVERY MISSION  •  GET IN THE CAR  •  %dm" % distance
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("interact") and player != null and player.get("active_vehicle") == null and nearby_car:
+	if not event.is_action_pressed("interact") or player == null:
+		return
+	if nearby_shop.size() > 0:
+		use_nearby_shop()
+	elif player.get("active_vehicle") == null and nearby_car:
 		player.call("enter_vehicle", car)
+
+func create_city_services() -> void:
+	shop_locations.clear()
+	add_landmark("POLICE DEPARTMENT", Vector3(-120, 0, -120), Vector3(25, 8, 18), Color(0.12, 0.20, 0.30))
+	add_landmark("CITY HOSPITAL", Vector3(120, 0, -120), Vector3(28, 10, 20), Color(0.82, 0.84, 0.82))
+	add_landmark("MILITARY BASE", Vector3(-120, 0, 120), Vector3(30, 7, 24), Color(0.28, 0.34, 0.23))
+	add_landmark("AIRPORT TERMINAL", Vector3(120, 0, 120), Vector3(34, 8, 22), Color(0.58, 0.63, 0.68))
+	add_landmark("SEAPORT", Vector3(0, 0, -145), Vector3(34, 6, 16), Color(0.32, 0.40, 0.46))
+	add_landmark("AUTO DEALERSHIP", Vector3(0, 0, 120), Vector3(24, 6, 18), Color(0.18, 0.24, 0.30))
+	add_shop("HOSPITAL PHARMACY", Vector3(120, 0, -100), 500, "health")
+	add_shop("CLOTHING STORE", Vector3(40, 0, 0), 300, "clothes")
+	add_shop("GUN SHOP", Vector3(-40, 0, 0), 700, "ammo")
+	add_shop("SUPERMARKET", Vector3(0, 0, 40), 150, "food")
+	add_shop("AUTO GARAGE", Vector3(80, 0, 0), 400, "repair")
+	add_shop("DINER", Vector3(-80, 0, 0), 100, "food")
+
+func add_landmark(title: String, location: Vector3, dimensions: Vector3, tint: Color) -> void:
+	var building := add_box(self, location + Vector3(0, dimensions.y * 0.5, 0), dimensions, make_material(tint), true)
+	building.name = title.replace(" ", "_")
+	var sign := Label3D.new()
+	sign.text = title
+	sign.font_size = 30
+	sign.outline_size = 8
+	sign.position = location + Vector3(0, dimensions.y + 2.0, dimensions.z * 0.5 + 0.5)
+	sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	add_child(sign)
+
+func add_shop(title: String, location: Vector3, price: int, kind: String) -> void:
+	var shop := StaticBody3D.new()
+	shop.name = title.replace(" ", "_")
+	shop.position = location
+	add_child(shop)
+	var body_mesh := MeshInstance3D.new()
+	var body_box := BoxMesh.new()
+	body_box.size = Vector3(9, 4.5, 7)
+	body_box.material = make_material(Color(0.20, 0.25, 0.30))
+	body_mesh.mesh = body_box
+	body_mesh.position.y = 2.25
+	shop.add_child(body_mesh)
+	var sign := Label3D.new()
+	sign.text = title
+	sign.font_size = 24
+	sign.outline_size = 7
+	sign.position = Vector3(0, 5.2, 3.7)
+	shop.add_child(sign)
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(9, 4.5, 7)
+	collision.shape = shape
+	collision.position.y = 2.25
+	shop.add_child(collision)
+	shop_locations.append({"title": title, "position": location, "price": price, "kind": kind})
+
+func update_city_interactions(delta: float) -> void:
+	nearby_shop = {}
+	if player == null or player.get("active_vehicle") != null:
+		return
+	var nearest_distance := 999999.0
+	for shop in shop_locations:
+		var distance: float = player.global_position.distance_to(shop["position"])
+		if distance < 11.0 and distance < nearest_distance:
+			nearest_distance = distance
+			nearby_shop = shop
+	if wanted_level > 0:
+		wanted_decay += delta
+		if wanted_decay >= 35.0:
+			wanted_decay = 0.0
+			wanted_level = maxi(0, wanted_level - 1)
+
+func use_nearby_shop() -> void:
+	var price: int = nearby_shop["price"]
+	if wallet < price:
+		message_label.text = "NOT ENOUGH CASH  •  NEED $%d" % price
+		return
+	var kind: String = nearby_shop["kind"]
+	if kind == "health":
+		wallet -= price
+		player.set("health", player.get("max_health"))
+	elif kind == "repair":
+		wallet -= price
+	elif kind == "clothes":
+		wallet -= price
+	elif kind == "food":
+		wallet -= price
+	elif kind == "ammo":
+		wallet -= price
+		wanted_level = mini(5, wanted_level + 1)
+		wanted_decay = 0.0
+	message_label.text = "%s PURCHASED  •  CASH $%d" % [nearby_shop["title"], wallet]
+	nearby_shop = {}
 
 func create_environment() -> void:
 	var world_env := WorldEnvironment.new()
