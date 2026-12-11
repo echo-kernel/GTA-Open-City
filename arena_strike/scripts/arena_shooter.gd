@@ -80,7 +80,7 @@ func _build_ui() -> void:
 	var back := Button.new()
 	back.text = "BACK TO GAME SELECT"
 	back.custom_minimum_size = Vector2(150, 48)
-	back.pressed.connect(func(): get_tree().change_scene_to_file("res://GameLauncher.tscn"))
+	back.pressed.connect(func(): get_tree().change_scene_to_file("res://ArenaLobby.tscn"))
 	top.add_child(back)
 	weapon_label = Label.new()
 	weapon_label.text = "RIFLE"

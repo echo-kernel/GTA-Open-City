@@ -94,7 +94,7 @@ func _build_ui() -> void:
 	add_child(footer)
 	var back := _button("GAME SELECT", Color(0.20, 0.26, 0.32))
 	back.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	back.pressed.connect(func(): get_tree().change_scene_to_file("res://GameLauncher.tscn"))
+	back.pressed.connect(func(): get_tree().quit())
 	footer.add_child(back)
 	var start := _button("START MATCH", Color(0.12, 0.48, 0.48))
 	start.size_flags_horizontal = Control.SIZE_EXPAND_FILL
