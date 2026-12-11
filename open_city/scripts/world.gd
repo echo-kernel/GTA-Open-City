@@ -24,6 +24,14 @@ const BUILDING_MODELS = [
 ]
 const CAR_MODEL = "res://assets/city_car.glb"
 const STREET_LAMP_MODEL = "res://assets/city_street_lamp.glb"
+const RESERVED_CITY_LOTS = [
+	Vector3(-140, 0, -140), Vector3(140, 0, -140),
+	Vector3(-140, 0, 140), Vector3(140, 0, 140),
+	Vector3(20, 0, -140), Vector3(20, 0, 140),
+	Vector3(140, 0, -100), Vector3(60, 0, 20),
+	Vector3(-60, 0, 20), Vector3(20, 0, 60),
+	Vector3(100, 0, 20), Vector3(-100, 0, 20)
+]
 var player: CharacterBody3D
 var car: CharacterBody3D
 var message_label: Label
@@ -134,18 +142,18 @@ func _process(_delta: float) -> void:
 
 func create_city_services() -> void:
 	shop_locations.clear()
-	add_landmark("POLICE DEPARTMENT", Vector3(-120, 0, -120), Vector3(25, 8, 18), Color(0.12, 0.20, 0.30))
-	add_landmark("CITY HOSPITAL", Vector3(120, 0, -120), Vector3(28, 10, 20), Color(0.82, 0.84, 0.82))
-	add_landmark("MILITARY BASE", Vector3(-120, 0, 120), Vector3(30, 7, 24), Color(0.28, 0.34, 0.23))
-	add_landmark("AIRPORT TERMINAL", Vector3(120, 0, 120), Vector3(34, 8, 22), Color(0.58, 0.63, 0.68))
-	add_landmark("SEAPORT", Vector3(0, 0, -145), Vector3(34, 6, 16), Color(0.32, 0.40, 0.46))
-	add_landmark("AUTO DEALERSHIP", Vector3(0, 0, 120), Vector3(24, 6, 18), Color(0.18, 0.24, 0.30))
-	add_shop("HOSPITAL PHARMACY", Vector3(120, 0, -100), 500, "health")
-	add_shop("CLOTHING STORE", Vector3(40, 0, 0), 300, "clothes")
-	add_shop("GUN SHOP", Vector3(-40, 0, 0), 700, "ammo")
-	add_shop("SUPERMARKET", Vector3(0, 0, 40), 150, "food")
-	add_shop("AUTO GARAGE", Vector3(80, 0, 0), 400, "repair")
-	add_shop("DINER", Vector3(-80, 0, 0), 100, "food")
+	add_landmark("POLICE DEPARTMENT", Vector3(-140, 0, -140), Vector3(25, 8, 18), Color(0.12, 0.20, 0.30))
+	add_landmark("CITY HOSPITAL", Vector3(140, 0, -140), Vector3(28, 10, 20), Color(0.82, 0.84, 0.82))
+	add_landmark("MILITARY BASE", Vector3(-140, 0, 140), Vector3(30, 7, 24), Color(0.28, 0.34, 0.23))
+	add_landmark("AIRPORT TERMINAL", Vector3(140, 0, 140), Vector3(34, 8, 22), Color(0.58, 0.63, 0.68))
+	add_landmark("SEAPORT", Vector3(20, 0, -140), Vector3(34, 6, 16), Color(0.32, 0.40, 0.46))
+	add_landmark("AUTO DEALERSHIP", Vector3(20, 0, 140), Vector3(24, 6, 18), Color(0.18, 0.24, 0.30))
+	add_shop("HOSPITAL PHARMACY", Vector3(140, 0, -100), 500, "health")
+	add_shop("CLOTHING STORE", Vector3(60, 0, 20), 300, "clothes")
+	add_shop("GUN SHOP", Vector3(-60, 0, 20), 700, "ammo")
+	add_shop("SUPERMARKET", Vector3(20, 0, 60), 150, "food")
+	add_shop("AUTO GARAGE", Vector3(100, 0, 20), 400, "repair")
+	add_shop("DINER", Vector3(-100, 0, 20), 100, "food")
 
 func attach_architecture(parent: Node3D, variant: int, target_size: Vector3, fallback_tint: Color) -> AABB:
 	if variant >= 0 and variant < building_scenes.size():
@@ -400,6 +408,12 @@ func create_island_coast() -> void:
 		boundary.add_child(boundary_shape)
 		add_child(boundary)
 
+func is_reserved_city_lot(center: Vector3) -> bool:
+	for reserved in RESERVED_CITY_LOTS:
+		if center.distance_to(reserved) < 1.0:
+			return true
+	return false
+
 func generate_city() -> void:
 	var ground_mat := make_material(Color(0.20, 0.25, 0.19))
 	add_box(self, Vector3(0, -1.0, 0), Vector3(400, 2.0, 400), ground_mat)
@@ -433,7 +447,9 @@ func generate_city() -> void:
 	for x in range(-4, 4):
 		for z in range(-4, 4):
 			var center := Vector3(x * 40 + 20, 0, z * 40 + 20)
-			# Keep block interiors free of raised collision slabs.
+			# Reserve complete block interiors for civic landmarks and shops.
+			if is_reserved_city_lot(center):
+				continue
 			for n in range(2):
 				if building_scenes.is_empty():
 					continue
