@@ -82,7 +82,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ArenaStrike-Gameplay-Screenshot
-          path: build/ArenaStrike-Gameplay.png
+          path: build/screenshots/*.png
           if-no-files-found: error
           retention-days: 14
 
