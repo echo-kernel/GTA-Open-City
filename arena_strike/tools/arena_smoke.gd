@@ -55,5 +55,17 @@ func _run() -> void:
 		push_error("ARENA_SMOKE_FAILED: VIP Escort squad role not initialized")
 		quit(1)
 		return
-	print("ARENA_SMOKE_OK: lobby, Team Battle, platform collision and VIP Escort initialize.")
+	vip_game.queue_free()
+	await process_frame
+	session.set("selected_mode", "Plant the Bomb")
+	var bomb_game := arena.instantiate()
+	root.add_child(bomb_game)
+	await process_frame
+	bomb_game.set("player_pos", Vector2(2035, 608))
+	bomb_game.call("_objective_button", true)
+	if not bool(bomb_game.get("bomb_planted")):
+		push_error("ARENA_SMOKE_FAILED: Plant the Bomb objective did not arm at the site")
+		quit(1)
+		return
+	print("ARENA_SMOKE_OK: lobby, Team Battle, platform collision, VIP Escort and Plant the Bomb initialize.")
 	quit(0)
