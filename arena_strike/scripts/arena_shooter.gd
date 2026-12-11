@@ -35,12 +35,29 @@ var left_stick: Control
 var right_stick: Control
 var match_over := false
 var weapon_index := 1
-const WEAPONS := [
-	{"name": "PISTOL", "damage": 20, "cooldown": 0.28, "speed": 950.0, "pellets": 1},
-	{"name": "RIFLE", "damage": 25, "cooldown": 0.13, "speed": 1050.0, "pellets": 1},
-	{"name": "SHOTGUN", "damage": 14, "cooldown": 0.52, "speed": 850.0, "pellets": 5}
-]
+var weapon_mag := 30
+var weapon_reserve := 180
+var reloading := false
+var reload_left := 0.0
+var dual_wield := true
+var pickup_clock := 0.0
+var pickups: Array[Dictionary] = []
+var hit_fx: Array[Dictionary] = []
+var match_time := 180.0
+var kills := 0
+var deaths := 0
 var weapon_label: Label
+var ammo_label: Label
+var timer_label: Label
+const WEAPONS := [
+	{"name":"PISTOL","damage":22,"cooldown":0.25,"speed":980.0,"pellets":1,"mag":12,"reserve":72,"reload":0.9},
+	{"name":"SMG","damage":13,"cooldown":0.075,"speed":1080.0,"pellets":1,"mag":36,"reserve":180,"reload":1.15},
+	{"name":"ASSAULT RIFLE","damage":24,"cooldown":0.12,"speed":1160.0,"pellets":1,"mag":30,"reserve":180,"reload":1.35},
+	{"name":"SHOTGUN","damage":12,"cooldown":0.55,"speed":900.0,"pellets":7,"mag":8,"reserve":48,"reload":1.5},
+	{"name":"SNIPER","damage":75,"cooldown":0.85,"speed":1650.0,"pellets":1,"mag":5,"reserve":25,"reload":1.8},
+	{"name":"ROCKET","damage":95,"cooldown":0.9,"speed":720.0,"pellets":1,"mag":4,"reserve":16,"reload":2.0},
+	{"name":"LASER","damage":32,"cooldown":0.18,"speed":1450.0,"pellets":1,"mag":24,"reserve":120,"reload":1.4}
+]
 
 func _ready() -> void:
 	get_viewport().size_changed.connect(_layout_changed)
@@ -82,10 +99,20 @@ func _build_ui() -> void:
 	back.custom_minimum_size = Vector2(150, 48)
 	back.pressed.connect(func(): get_tree().change_scene_to_file("res://ArenaLobby.tscn"))
 	top.add_child(back)
+	var weapon_box := VBoxContainer.new()
 	weapon_label = Label.new()
-	weapon_label.text = "RIFLE"
+	weapon_label.text = "ASSAULT RIFLE"
 	weapon_label.add_theme_font_size_override("font_size", 16)
-	top.add_child(weapon_label)
+	weapon_box.add_child(weapon_label)
+	ammo_label = Label.new()
+	ammo_label.text = "30 / 180"
+	ammo_label.add_theme_font_size_override("font_size", 13)
+	weapon_box.add_child(ammo_label)
+	top.add_child(weapon_box)
+	timer_label = Label.new()
+	timer_label.text = "03:00"
+	timer_label.add_theme_font_size_override("font_size", 18)
+	top.add_child(timer_label)
 	var bars := HBoxContainer.new()
 	bars.anchor_left = 0.02
 	bars.anchor_top = 0.13
@@ -122,6 +149,7 @@ func _build_ui() -> void:
 	_add_hold_button(actions, "GRENADE", _grenade_button)
 	_add_hold_button(actions, "MELEE", _melee_button)
 	_add_hold_button(actions, "SWITCH", _switch_weapon_button)
+	_add_hold_button(actions, "RELOAD", _reload_button)
 
 func _make_stick(title: String, a: Vector2, b: Vector2, layer: CanvasLayer, is_aim: bool) -> Control:
 	var pad := Control.new()
@@ -202,12 +230,28 @@ func _spawn_wave() -> void:
 		count = 5
 	elif ArenaSession.selected_mode == "Team Battle":
 		count = 6
+	elif ArenaSession.selected_mode == "Capture the Flag":
+		count = 6
 	for i in range(count):
 		enemies.append({"pos": Vector2(700 + i * 145, FLOOR_Y - 44), "vel": Vector2.ZERO, "hp": 60 + wave * 5, "cool": randf_range(0.4, 1.4), "facing": -1.0})
 
 func _physics_process(delta: float) -> void:
 	if match_over:
 		return
+	match_time = maxf(0.0, match_time - delta)
+	pickup_clock += delta
+	if pickup_clock >= 10.0:
+		pickup_clock = 0.0
+		_spawn_pickup()
+	if reloading:
+		reload_left -= delta
+		if reload_left <= 0.0:
+			var spec: Dictionary = WEAPONS[weapon_index]
+			var needed: int = int(spec.mag) - weapon_mag
+			var loaded: int = mini(needed, weapon_reserve)
+			weapon_mag += loaded
+			weapon_reserve -= loaded
+			reloading = false
 	fire_cooldown = maxf(0.0, fire_cooldown - delta)
 	grenade_cooldown = maxf(0.0, grenade_cooldown - delta)
 	invulnerability = maxf(0.0, invulnerability - delta)
@@ -227,25 +271,33 @@ func _physics_process(delta: float) -> void:
 		jet_fuel = minf(100.0, jet_fuel + 14.0 * delta)
 	_move_actor(player_pos, player_vel, delta, true)
 	if fire_held or Input.is_action_pressed("ui_select"):
-		if fire_cooldown <= 0.0:
+		if fire_cooldown <= 0.0 and not reloading:
 			_fire_bullet(player_pos + Vector2(0, -24), aim_vector if aim_active else Vector2(facing, 0))
 			fire_cooldown = float(WEAPONS[weapon_index].cooldown)
+			if weapon_mag <= 0:
+				_reload_button(true)
 	_update_enemies(delta)
 	_update_projectiles(delta)
 	_update_grenades(delta)
+	_update_pickups()
+	_update_hit_fx(delta)
 	camera_x = clampf(player_pos.x - get_viewport_rect().size.x * 0.5, 0.0, ARENA_WIDTH - get_viewport_rect().size.x)
 	if enemies.is_empty():
 		wave += 1
 		_spawn_wave()
+	if match_time <= 0.0:
+		match_over = true
 	if player_health <= 0 and not match_over:
 		match_over = true
 		health_bar.value = player_health
 		fuel_bar.value = jet_fuel
-		status_label.text = "ELIMINATED • SCORE %d • BACK TO LOBBY" % score
+		status_label.text = "MATCH OVER • KILLS %d • DEATHS %d • SCORE %d" % [kills, deaths, score]
 	else:
 		health_bar.value = player_health
 		fuel_bar.value = jet_fuel
-		status_label.text = "%s • WAVE %d • SCORE %d • GRENADES %d" % [ArenaSession.selected_mode.to_upper(), wave, score, grenade_count]
+		status_label.text = "%s • WAVE %d • KILLS %d • SCORE %d • GRENADES %d" % [ArenaSession.selected_mode.to_upper(), wave, kills, score, grenade_count]
+		ammo_label.text = ("RELOADING %.1f" % maxf(0.0, reload_left)) if reloading else "%d / %d" % [weapon_mag, weapon_reserve]
+		timer_label.text = "%02d:%02d" % [int(match_time) / 60, int(match_time) % 60]
 	queue_redraw()
 
 func _on_ground() -> bool:
@@ -301,15 +353,20 @@ func _update_enemies(delta: float) -> void:
 			e.cool = randf_range(1.0, 1.8)
 
 func _fire_bullet(origin: Vector2, direction: Vector2) -> void:
+	if weapon_mag <= 0:
+		return
 	if direction.length() < 0.1:
 		direction = Vector2(facing, 0)
 	var weapon: Dictionary = WEAPONS[weapon_index]
 	var base_angle := direction.normalized().angle()
 	var pellets: int = int(weapon.pellets)
-	for i in range(pellets):
-		var spread := (float(i) - float(pellets - 1) * 0.5) * 0.105
-		var shot_dir := Vector2.RIGHT.rotated(base_angle + spread)
-		bullets.append({"pos": origin, "vel": shot_dir * float(weapon.speed), "enemy": false, "life": 1.5, "damage": int(weapon.damage)})
+	for hand in (2 if dual_wield and weapon_index < 4 else 1):
+		for i in range(pellets):
+			var spread := (float(i) - float(pellets - 1) * 0.5) * 0.105
+			var shot_dir := Vector2.RIGHT.rotated(base_angle + spread)
+			var muzzle := origin + Vector2(0, 0 if hand == 0 else 8)
+			bullets.append({"pos": muzzle, "vel": shot_dir * float(weapon.speed), "enemy": false, "life": 1.7, "damage": int(weapon.damage), "rocket": weapon_index == 5})
+	weapon_mag -= 1
 
 func _update_projectiles(delta: float) -> void:
 	for i in range(bullets.size() - 1, -1, -1):
@@ -317,13 +374,25 @@ func _update_projectiles(delta: float) -> void:
 		b.pos += b.vel * delta
 		b.life -= delta
 		if not b.enemy:
+			var hit_radius := 90.0 if bool(b.get("rocket", false)) else 38.0
 			for j in range(enemies.size() - 1, -1, -1):
-				if b.pos.distance_to(enemies[j].pos + Vector2(0, -15)) < 38:
-					enemies[j].hp -= int(b.get("damage", 25))
+				if b.pos.distance_to(enemies[j].pos + Vector2(0, -15)) < hit_radius:
+					if bool(b.get("rocket", false)):
+						for k in range(enemies.size() - 1, -1, -1):
+							if b.pos.distance_to(enemies[k].pos) < 145.0:
+								enemies[k].hp -= int(b.get("damage", 25))
+								if enemies[k].hp <= 0:
+									enemies.remove_at(k)
+									kills += 1
+									score += 150
+						hit_fx.append({"pos": b.pos, "time": 0.35, "radius": 145.0})
+					else:
+						enemies[j].hp -= int(b.get("damage", 25))
+						if enemies[j].hp <= 0:
+							enemies.remove_at(j)
+							kills += 1
+							score += 100
 					b.life = 0
-					if enemies[j].hp <= 0:
-						enemies.remove_at(j)
-						score += 100
 					break
 		elif b.pos.distance_to(player_pos + Vector2(0, -15)) < 38 and invulnerability <= 0:
 				player_health = maxi(0, player_health - 8)
@@ -337,7 +406,21 @@ func _update_projectiles(delta: float) -> void:
 func _switch_weapon_button(pressed: bool) -> void:
 	if pressed:
 		weapon_index = (weapon_index + 1) % WEAPONS.size()
-		weapon_label.text = str(WEAPONS[weapon_index].name)
+		var spec: Dictionary = WEAPONS[weapon_index]
+		weapon_mag = int(spec.mag)
+		weapon_reserve = int(spec.reserve)
+		reloading = false
+		weapon_label.text = str(spec.name)
+		ammo_label.text = "%d / %d" % [weapon_mag, weapon_reserve]
+
+func _reload_button(pressed: bool) -> void:
+	if not pressed or reloading:
+		return
+	var spec: Dictionary = WEAPONS[weapon_index]
+	if weapon_mag >= int(spec.mag) or weapon_reserve <= 0:
+		return
+	reloading = true
+	reload_left = float(spec.reload)
 
 func _jump_button(pressed: bool) -> void:
 	if pressed and _on_ground():
@@ -358,6 +441,47 @@ func _throw_grenade() -> void:
 	grenade_cooldown = 0.55
 	grenades.append({"pos": player_pos + Vector2(facing * 24, -28), "vel": Vector2(facing * 430, -540), "time": 1.15})
 
+func _spawn_pickup() -> void:
+	if pickups.size() >= 4:
+		return
+	var kinds := ["WEAPON", "AMMO", "HEALTH", "GRENADE"]
+	var kind: String = kinds[randi() % kinds.size()]
+	var x := randf_range(150.0, ARENA_WIDTH - 150.0)
+	var y := FLOOR_Y - 58.0
+	for platform in platforms:
+		if x >= platform.position.x and x <= platform.end.x and randf() < 0.55:
+			y = platform.position.y - 34.0
+			break
+	pickups.append({"pos": Vector2(x, y), "kind": kind, "phase": randf() * TAU})
+
+func _update_pickups() -> void:
+	for i in range(pickups.size() - 1, -1, -1):
+		var item: Dictionary = pickups[i]
+		item.phase = float(item.phase) + 0.06
+		if player_pos.distance_to(item.pos) < 48.0:
+			match str(item.kind):
+				"WEAPON":
+					weapon_index = randi_range(1, WEAPONS.size() - 1)
+					var spec: Dictionary = WEAPONS[weapon_index]
+					weapon_mag = int(spec.mag)
+					weapon_reserve = int(spec.reserve)
+					weapon_label.text = str(spec.name)
+				"AMMO":
+					weapon_reserve += 60
+				"HEALTH":
+					player_health = mini(100, player_health + 35)
+				"GRENADE":
+					grenade_count = mini(6, grenade_count + 2)
+			pickups.remove_at(i)
+		else:
+			pickups[i] = item
+
+func _update_hit_fx(delta: float) -> void:
+	for i in range(hit_fx.size() - 1, -1, -1):
+		hit_fx[i].time -= delta
+		if hit_fx[i].time <= 0.0:
+			hit_fx.remove_at(i)
+
 func _update_grenades(delta: float) -> void:
 	for i in range(grenades.size() - 1, -1, -1):
 		var g := grenades[i]
@@ -373,7 +497,9 @@ func _update_grenades(delta: float) -> void:
 					enemies[j].hp -= 100
 					if enemies[j].hp <= 0:
 						enemies.remove_at(j)
+						kills += 1
 						score += 100
+			hit_fx.append({"pos": g.pos, "time": 0.32, "radius": 190.0})
 			grenades.remove_at(i)
 		else:
 			grenades[i] = g
@@ -411,6 +537,19 @@ func _draw() -> void:
 		draw_circle(b.pos, 5, Color(1.0, 0.83, 0.35) if not b.enemy else Color(1.0, 0.3, 0.25))
 	for g in grenades:
 		draw_circle(g.pos, 9, Color(0.35, 0.88, 0.35))
+	for item in pickups:
+		var bob := sin(float(item.phase)) * 5.0
+		var tint := Color(0.3,0.8,1.0)
+		match str(item.kind):
+			"WEAPON": tint = Color(1.0,0.75,0.2)
+			"AMMO": tint = Color(0.9,0.9,0.3)
+			"HEALTH": tint = Color(0.25,1.0,0.45)
+			"GRENADE": tint = Color(0.55,0.95,0.45)
+		draw_circle(item.pos + Vector2(0,bob), 17, Color(0.03,0.06,0.09,0.75))
+		draw_circle(item.pos + Vector2(0,bob), 12, tint)
+	for fx in hit_fx:
+		var radius := float(fx.radius) * (1.0 - float(fx.time) / 0.35)
+		draw_arc(fx.pos, radius, 0, TAU, 36, Color(1.0,0.65,0.18,0.75), 5.0)
 	if match_over:
 		draw_rect(Rect2(camera_x, 0, view.x, view.y), Color(0.01, 0.02, 0.04, 0.68))
 
