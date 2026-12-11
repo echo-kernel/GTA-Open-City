@@ -52,6 +52,8 @@ var timer_label: Label
 var flag_pos := Vector2(2050, FLOOR_Y - 54)
 var flag_carried := false
 var flag_captures := 0
+var muzzle_flash_timer := 0.0
+var recoil := 0.0
 const WEAPONS := [
 	{"name":"PISTOL","damage":22,"cooldown":0.25,"speed":980.0,"pellets":1,"mag":12,"reserve":72,"reload":0.9},
 	{"name":"SMG","damage":13,"cooldown":0.075,"speed":1080.0,"pellets":1,"mag":36,"reserve":180,"reload":1.15},
@@ -256,6 +258,8 @@ func _physics_process(delta: float) -> void:
 			weapon_reserve -= loaded
 			reloading = false
 	fire_cooldown = maxf(0.0, fire_cooldown - delta)
+	muzzle_flash_timer = maxf(0.0, muzzle_flash_timer - delta)
+	recoil = move_toward(recoil, 0.0, 18.0 * delta)
 	grenade_cooldown = maxf(0.0, grenade_cooldown - delta)
 	invulnerability = maxf(0.0, invulnerability - delta)
 	var keyboard_axis := Input.get_axis("ui_left", "ui_right")
@@ -379,6 +383,8 @@ func _fire_bullet(origin: Vector2, direction: Vector2) -> void:
 			var muzzle := origin + Vector2(0, 0 if hand == 0 else 8)
 			bullets.append({"pos": muzzle, "vel": shot_dir * float(weapon.speed), "enemy": false, "life": 1.7, "damage": int(weapon.damage), "rocket": weapon_index == 5})
 	weapon_mag -= 1
+	muzzle_flash_timer = 0.075
+	recoil = 7.0
 
 func _update_projectiles(delta: float) -> void:
 	for i in range(bullets.size() - 1, -1, -1):
@@ -543,6 +549,19 @@ func _draw() -> void:
 	for i in range(18):
 		var x := camera_x + float(i) * 150.0 + 20
 		draw_circle(Vector2(x, 125 + sin(float(i) * 1.7) * 30), 42 + float(i % 3) * 12, Color(0.09, 0.15, 0.23, 0.8))
+		if ArenaSession.selected_map == "Desert Fort":
+			draw_rect(Rect2(x-35, 285, 70, 240), Color(0.29,0.22,0.17,0.7))
+			draw_rect(Rect2(x-48, 270, 96, 18), Color(0.44,0.33,0.24,0.8))
+		elif ArenaSession.selected_map == "Jungle Ruins":
+			draw_rect(Rect2(x-8, 280, 16, 245), Color(0.18,0.25,0.17,0.75))
+			draw_circle(Vector2(x,270), 48, Color(0.12,0.28,0.17,0.75))
+			draw_circle(Vector2(x-28,290), 32, Color(0.15,0.34,0.18,0.75))
+		elif ArenaSession.selected_map == "Ice Station":
+			draw_rect(Rect2(x-42, 300, 84, 225), Color(0.31,0.43,0.52,0.7))
+			draw_line(Vector2(x-42,300),Vector2(x+42,300),Color(0.55,0.76,0.86,0.8),5)
+		else:
+			draw_rect(Rect2(x-30, 340, 60, 185), Color(0.13,0.2,0.25,0.65))
+			draw_rect(Rect2(x-40, 330, 80, 12), Color(0.2,0.35,0.42,0.7))
 	var map_tint := Color(0.20, 0.25, 0.29)
 	match ArenaSession.selected_map:
 		"Desert Fort": map_tint = Color(0.42, 0.31, 0.20)
@@ -564,7 +583,10 @@ func _draw() -> void:
 			draw_colored_polygon(PackedVector2Array([player_pos+Vector2(-8,-72),player_pos+Vector2(32,-61),player_pos+Vector2(-8,-50)]), Color(1.0,0.25,0.2))
 	for e in enemies:
 		_draw_fighter(e.pos, float(e.facing), Color(0.88, 0.28, 0.24), int(e.hp))
-	_draw_fighter(player_pos, facing, Color(0.18, 0.68, 0.95), player_health, invulnerability > 0)
+	_draw_fighter(player_pos + Vector2(-facing * recoil, 0), facing, Color(0.18, 0.68, 0.95), player_health, invulnerability > 0)
+	if muzzle_flash_timer > 0.0:
+		var aim_dir := aim_vector if aim_active else Vector2(facing, 0)
+		draw_circle(player_pos + Vector2(0,-24) + aim_dir.normalized()*48, 13.0 * muzzle_flash_timer / 0.075, Color(1.0,0.75,0.25,0.9))
 	for b in bullets:
 		draw_circle(b.pos, 5, Color(1.0, 0.83, 0.35) if not b.enemy else Color(1.0, 0.3, 0.25))
 	for g in grenades:
