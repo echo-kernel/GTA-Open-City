@@ -297,8 +297,7 @@ func _physics_process(delta: float) -> void:
 	player_vel.y += GRAVITY * delta
 	if Input.is_action_just_pressed("ui_accept") and _on_ground():
 		player_vel.y = JUMP_SPEED
-	if jet_held or Input.is_action_pressed("ui_up"):		if jet_fuel > 0.0:
-			player_vel.y = move_toward(player_vel.y, -440.0, 1250.0 * delta)
+	if jet_held or Input.is_action_pressed("ui_up"):		if jet_fuel > 0.0:			player_vel.y = move_toward(player_vel.y, -440.0, 1250.0 * delta)
 			jet_fuel = maxf(0.0, jet_fuel - 36.0 * delta)
 	else:
 		jet_fuel = minf(100.0, jet_fuel + 14.0 * delta)
@@ -858,7 +857,7 @@ func _draw_fighter(p: Vector2, direction: float, tint: Color, hp: int, flashing 
 	# Ground shadow / airborne separation.
 	draw_set_transform(p, 0.0, Vector2(side, 1.0))
 	if not airborne:
-		draw_ellipse(Vector2(0, 43), Vector2(25, 5), Color(0.015, 0.025, 0.03, 0.42))
+		draw_circle(Vector2(0, 43), 18.0, Color(0.015, 0.025, 0.03, 0.42))
 	# Backpack and rocket unit.
 	draw_rect(Rect2(-20, -19, 9, 30), outline)
 	draw_rect(Rect2(-19, -18, 7, 25), metal)
@@ -898,25 +897,3 @@ func _draw_fighter(p: Vector2, direction: float, tint: Color, hp: int, flashing 
 	draw_line(Vector2(-10, -16), Vector2(-15, -7), c.darkened(0.12), 4.0, true)
 	# Helmet, brim, goggles and face.
 	draw_circle(Vector2(0, -34), 12.5, Color(0.58, 0.39, 0.28))
-	draw_colored_polygon(PackedVector2Array([Vector2(-13, -35), Vector2(-12, -44), Vector2(-7, -50), Vector2(5, -51), Vector2(12, -45), Vector2(14, -36), Vector2(8, -32), Vector2(-9, -32)]), outline)
-	draw_colored_polygon(PackedVector2Array([Vector2(-11, -37), Vector2(-9, -45), Vector2(-5, -48), Vector2(5, -48), Vector2(10, -43), Vector2(12, -37)]), c.darkened(0.10))
-	draw_line(Vector2(-12, -37), Vector2(14, -37), Color(0.78, 0.68, 0.38), 3.0, true)
-	draw_rect(Rect2(2, -39, 11, 5), Color(0.055, 0.15, 0.19))
-	draw_rect(Rect2(4, -38, 4, 2), Color(0.28, 0.72, 0.78))
-	draw_circle(Vector2(-7, -34), 2.0, Color(0.72, 0.50, 0.36))
-	# Distinct weapon profile with barrel, receiver, grip and magazine.
-	draw_line(Vector2(17, -12), Vector2(29, -18), outline, 7.0, true)
-	draw_line(Vector2(25, -18), Vector2(48, -18), outline, 5.0, true)
-	draw_line(Vector2(28, -18), Vector2(49, -18), Color(0.12, 0.15, 0.17), 2.2, true)
-	draw_rect(Rect2(27, -22, 13, 7), metal)
-	draw_rect(Rect2(31, -24, 6, 3), Color(0.36, 0.42, 0.43))
-	draw_line(Vector2(34, -14), Vector2(36, -7), outline, 3.0, true)
-	draw_line(Vector2(44, -18), Vector2(52, -18), Color(0.035, 0.045, 0.05), 2.0, true)
-	# Health indicator remains readable above the fighter.
-	draw_set_transform(Vector2.ZERO)
-	draw_rect(Rect2(p + Vector2(-19, -61), Vector2(38, 4)), Color(0.025, 0.035, 0.04, 0.9))
-	draw_rect(Rect2(p + Vector2(-19, -61), Vector2(38 * clampf(float(hp) / 100.0, 0.0, 1.0), 4)), Color(0.20, 0.92, 0.43))
-
-func _input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
-		get_tree().change_scene_to_file("res://ArenaLobby.tscn")
