@@ -57,6 +57,10 @@ var flag_carried := false
 var flag_captures := 0
 var vip_escort_progress := 0.0
 var vip_failed := false
+var bomb_planted := false
+var bomb_timer := 25.0
+var bomb_defuse_progress := 0.0
+var bomb_position := Vector2(ARENA_WIDTH - 165.0, FLOOR_Y - 12.0)
 var muzzle_flash_timer := 0.0
 var recoil := 0.0
 const WEAPONS := [
@@ -167,6 +171,7 @@ func _build_ui() -> void:
 	_add_hold_button(actions, "MELEE", _melee_button)
 	_add_hold_button(actions, "SWITCH", _switch_weapon_button)
 	_add_hold_button(actions, "RELOAD", _reload_button)
+	_add_hold_button(actions, "OBJECTIVE", _objective_button)
 
 func _make_stick(title: String, a: Vector2, b: Vector2, layer: CanvasLayer, is_aim: bool) -> Control:
 	var pad := Control.new()
@@ -248,7 +253,7 @@ func _spawn_wave() -> void:
 		count = 5
 	elif str(get_node("/root/ArenaSession").get("selected_mode")) == "Team Battle":
 		count = 6
-	elif str(get_node("/root/ArenaSession").get("selected_mode")) == "Capture the Flag" or str(get_node("/root/ArenaSession").get("selected_mode")) == "VIP Escort":
+	elif str(get_node("/root/ArenaSession").get("selected_mode")) == "Capture the Flag" or str(get_node("/root/ArenaSession").get("selected_mode")) == "VIP Escort" or str(get_node("/root/ArenaSession").get("selected_mode")) == "Plant the Bomb":
 		count = 6
 	for i in range(count):
 		enemies.append({"pos": Vector2(700 + i * 145, FLOOR_Y - 44), "vel": Vector2.ZERO, "hp": 60 + wave * 5, "cool": randf_range(0.4, 1.4), "facing": -1.0})
@@ -313,6 +318,7 @@ func _physics_process(delta: float) -> void:
 	_update_hit_fx(delta)
 	_update_capture_flag()
 	_update_vip_objective(delta)
+	_update_bomb_objective(delta)
 	camera_x = clampf(player_pos.x - get_viewport_rect().size.x * 0.5, 0.0, ARENA_WIDTH - get_viewport_rect().size.x)
 	if enemies.is_empty():
 		wave += 1
@@ -409,6 +415,9 @@ func _update_enemies(delta: float) -> void:
 			if ally_distance < target_distance:
 				target_distance = ally_distance
 				target_pos = ally.pos
+		if str(get_node("/root/ArenaSession").get("selected_mode")) == "Plant the Bomb" and bomb_planted:
+			target_pos = bomb_position
+			target_distance = p.distance_to(target_pos)
 		if str(get_node("/root/ArenaSession").get("selected_mode")) == "VIP Escort" and not allies.is_empty():
 			target_pos = allies[0].pos
 			target_distance = p.distance_to(target_pos)
@@ -595,6 +604,40 @@ func _update_capture_flag() -> void:
 		score += 500
 		status_label.text = "FLAG CAPTURED!  %d" % flag_captures
 
+func _objective_button(pressed: bool) -> void:
+	if not pressed or str(get_node("/root/ArenaSession").get("selected_mode")) != "Plant the Bomb" or bomb_planted:
+		return
+	if player_pos.distance_to(bomb_position) <= 105.0:
+		bomb_planted = true
+		bomb_timer = 25.0
+		bomb_defuse_progress = 0.0
+		status_label.text = "BOMB PLANTED • DEFEND THE SITE"
+	else:
+		status_label.text = "MOVE TO THE BOMB SITE TO PLANT"
+
+func _update_bomb_objective(delta: float) -> void:
+	if str(get_node("/root/ArenaSession").get("selected_mode")) != "Plant the Bomb" or not bomb_planted:
+		return
+	bomb_timer = maxf(0.0, bomb_timer - delta)
+	var defender_near := false
+	for enemy in enemies:
+		if enemy.pos.distance_to(bomb_position) < 72.0:
+			defender_near = true
+			break
+	if defender_near:
+		bomb_defuse_progress += delta
+	else:
+		bomb_defuse_progress = maxf(0.0, bomb_defuse_progress - delta * 0.5)
+	if bomb_defuse_progress >= 4.0:
+		match_over = true
+		status_label.text = "BOMB DEFUSED • DEFENDERS WIN"
+	elif bomb_timer <= 0.0:
+		match_over = true
+		score += 1000
+		status_label.text = "BOMB DETONATED • ATTACKERS WIN"
+	else:
+		status_label.text = "BOMB %02d SEC • DEFUSE %.1f / 4.0" % [int(ceil(bomb_timer)), bomb_defuse_progress]
+
 func _update_vip_objective(delta: float) -> void:
 	if str(get_node("/root/ArenaSession").get("selected_mode")) != "VIP Escort" or vip_failed or allies.is_empty():
 		return
@@ -746,6 +789,12 @@ func _draw() -> void:
 			draw_line(platform.position + Vector2(seam_x, 9), platform.position + Vector2(seam_x, platform.size.y - 2), Color(0.08, 0.12, 0.15, 0.45), 2)
 			draw_circle(platform.position + Vector2(seam_x + 10, 16), 2.2, Color(0.72, 0.82, 0.86, 0.65))
 	
+	if str(get_node("/root/ArenaSession").get("selected_mode")) == "Plant the Bomb":
+		draw_circle(bomb_position, 30.0, Color(1.0, 0.36, 0.12, 0.20))
+		draw_circle(bomb_position, 12.0, Color(1.0, 0.28, 0.12) if bomb_planted else Color(0.95, 0.72, 0.20))
+		draw_line(bomb_position + Vector2(-20, -22), bomb_position + Vector2(20, -22), Color(0.95, 0.82, 0.55), 3)
+		if bomb_planted:
+			draw_arc(bomb_position, 38.0, -PI/2.0, -PI/2.0 + TAU * clampf(bomb_timer / 25.0, 0.0, 1.0), 32, Color(1.0, 0.35, 0.16), 4.0)
 	if str(get_node("/root/ArenaSession").get("selected_mode")) == "Capture the Flag":
 		draw_line(Vector2(115, FLOOR_Y - 48), Vector2(115, FLOOR_Y - 120), Color(0.78, 0.82, 0.9), 4)
 		draw_colored_polygon(PackedVector2Array([Vector2(118,FLOOR_Y-118),Vector2(162,FLOOR_Y-104),Vector2(118,FLOOR_Y-88)]), Color(0.18,0.55,1.0))
