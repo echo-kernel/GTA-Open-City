@@ -3,9 +3,11 @@ extends CanvasLayer
 var joystick_value := Vector2.ZERO
 var joystick_active := false
 var joystick: Control
+var steering_pad: Control
+var steering_value := 0.0
+var steering_active := false
 var foot_actions: HBoxContainer
 var driving_controls: HBoxContainer
-var steering_controls: HBoxContainer
 var driving_mode := false
 
 func _ready() -> void:
@@ -32,16 +34,16 @@ func _ready() -> void:
 	add_action_button(foot_actions, "JUMP", "jump", Vector2(78, 58))
 	add_action_button(foot_actions, "ENTER", "interact", Vector2(78, 58))
 
-	steering_controls = HBoxContainer.new()
-	steering_controls.name = "SteeringControls"
-	steering_controls.anchor_left = 0.02
-	steering_controls.anchor_top = 0.82
-	steering_controls.anchor_right = 0.31
-	steering_controls.anchor_bottom = 0.99
-	steering_controls.add_theme_constant_override("separation", 8)
-	add_child(steering_controls)
-	add_action_button(steering_controls, "◀", "move_left", Vector2(68, 64))
-	add_action_button(steering_controls, "▶", "move_right", Vector2(68, 64))
+	steering_pad = Control.new()
+	steering_pad.name = "SteeringWheelTouch"
+	steering_pad.anchor_left = 0.02
+	steering_pad.anchor_top = 0.60
+	steering_pad.anchor_right = 0.29
+	steering_pad.anchor_bottom = 0.98
+	steering_pad.mouse_filter = Control.MOUSE_FILTER_STOP
+	steering_pad.draw.connect(_draw_steering_pad)
+	steering_pad.gui_input.connect(_on_steering_input)
+	add_child(steering_pad)
 
 	driving_controls = HBoxContainer.new()
 	driving_controls.name = "DrivingControls"
@@ -55,7 +57,7 @@ func _ready() -> void:
 	add_action_button(driving_controls, "GAS", "move_forward", Vector2(78, 64))
 	add_action_button(driving_controls, "EXIT", "interact", Vector2(78, 64))
 
-	steering_controls.visible = false
+	steering_pad.visible = false
 	driving_controls.visible = false
 
 func _process(_delta: float) -> void:
@@ -66,11 +68,14 @@ func _process(_delta: float) -> void:
 		driving_mode = now_driving
 		joystick_active = false
 		joystick_value = Vector2.ZERO
+		steering_active = false
+		steering_value = 0.0
 		_release_movement_actions()
 		joystick.queue_redraw()
+		steering_pad.queue_redraw()
 	joystick.visible = not driving_mode
 	foot_actions.visible = not driving_mode
-	steering_controls.visible = driving_mode
+	steering_pad.visible = driving_mode
 	driving_controls.visible = driving_mode
 
 func _release_movement_actions() -> void:
@@ -86,6 +91,17 @@ func _draw_joystick() -> void:
 	var knob := center + joystick_value * radius
 	joystick.draw_circle(knob, radius * 0.40, Color(0.35, 0.68, 0.82, 0.92))
 	joystick.draw_arc(knob, radius * 0.40, 0.0, TAU, 48, Color(0.85, 0.96, 1.0, 0.95), 2.0)
+
+func _draw_steering_pad() -> void:
+	var center := steering_pad.size * 0.5
+	var radius := minf(steering_pad.size.x, steering_pad.size.y) * 0.31
+	steering_pad.draw_circle(center, radius + 12.0, Color(0.025, 0.045, 0.075, 0.56))
+	steering_pad.draw_arc(center, radius + 12.0, 0.0, TAU, 72, Color(0.34, 0.68, 0.82, 0.92), 3.0)
+	steering_pad.draw_arc(center, radius * 0.72, 0.0, TAU, 64, Color(0.72, 0.86, 0.94, 0.9), 3.0)
+	var angle := steering_value * 0.85
+	var spoke_end := center + Vector2(sin(angle), -cos(angle)) * radius * 0.70
+	steering_pad.draw_line(center, spoke_end, Color(0.72, 0.86, 0.94, 0.95), 5.0)
+	steering_pad.draw_circle(center, radius * 0.16, Color(0.35, 0.68, 0.82, 0.95))
 
 func _on_joystick_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
@@ -126,6 +142,40 @@ func _apply_joystick_actions() -> void:
 	_set_axis("move_forward", maxf(0.0, -joystick_value.y))
 	_set_axis("move_back", maxf(0.0, joystick_value.y))
 
+func _on_steering_input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch:
+		steering_active = event.pressed
+		if steering_active:
+			_update_steering(event.position)
+		else:
+			steering_value = 0.0
+			_apply_steering()
+		steering_pad.queue_redraw()
+	elif event is InputEventScreenDrag and steering_active:
+		_update_steering(event.position)
+		steering_pad.queue_redraw()
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		steering_active = event.pressed
+		if steering_active:
+			_update_steering(event.position)
+		else:
+			steering_value = 0.0
+			_apply_steering()
+		steering_pad.queue_redraw()
+	elif event is InputEventMouseMotion and steering_active:
+		_update_steering(event.position)
+		steering_pad.queue_redraw()
+
+func _update_steering(local_position: Vector2) -> void:
+	var center := steering_pad.size * 0.5
+	var radius := minf(steering_pad.size.x, steering_pad.size.y) * 0.31
+	steering_value = clampf((local_position.x - center.x) / maxf(radius, 1.0), -1.0, 1.0)
+	_apply_steering()
+
+func _apply_steering() -> void:
+	_set_axis("move_left", maxf(0.0, -steering_value))
+	_set_axis("move_right", maxf(0.0, steering_value))
+
 func _set_axis(action_name: String, strength: float) -> void:
 	Input.action_release(action_name)
 	if strength > 0.05:
@@ -156,4 +206,3 @@ func add_action_button(parent: Control, title: String, action: String, button_si
 	button.button_down.connect(func(): Input.action_press(action))
 	button.button_up.connect(func(): Input.action_release(action))
 	button.mouse_exited.connect(func(): Input.action_release(action))
-
