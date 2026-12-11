@@ -362,12 +362,19 @@ func _move_actor(pos: Vector2, velocity: Vector2, delta: float, is_player: bool)
 func _update_enemies(delta: float) -> void:
 	for e in enemies:
 		var p: Vector2 = e.pos
-		var dir := signf(player_pos.x - p.x)
-		if absf(player_pos.x - p.x) > 65:
+		var target_pos := player_pos
+		var target_distance := p.distance_to(player_pos)
+		for ally in allies:
+			var ally_distance: float = p.distance_to(ally.pos)
+			if ally_distance < target_distance:
+				target_distance = ally_distance
+				target_pos = ally.pos
+		var dir := signf(target_pos.x - p.x)
+		if absf(target_pos.x - p.x) > 65:
 			e.vel.x = dir * (105.0 + wave * 5.0)
 		else:
 			e.vel.x = 0.0
-		if absf(player_pos.y - p.y) > 90 and p.y >= FLOOR_Y - 44:
+		if absf(target_pos.y - p.y) > 90 and p.y >= FLOOR_Y - 44:
 			e.vel.y = -590.0
 		e.vel.y += GRAVITY * delta
 		p.x += e.vel.x * delta
@@ -378,8 +385,8 @@ func _update_enemies(delta: float) -> void:
 		e.pos = p
 		e.facing = dir
 		e.cool -= delta
-		if e.cool <= 0 and absf(player_pos.x - p.x) < 780:
-			var direction := (player_pos - p + Vector2(0, -15)).normalized()
+		if e.cool <= 0 and target_distance < 780:
+			var direction := (target_pos - p + Vector2(0, -15)).normalized()
 			bullets.append({"pos": p + Vector2(0, -20), "vel": direction * 590.0, "enemy": true, "life": 2.4})
 			e.cool = randf_range(1.0, 1.8)
 
@@ -454,7 +461,18 @@ func _update_projectiles(delta: float) -> void:
 							score += 100
 					b.life = 0
 					break
-		elif b.pos.distance_to(player_pos + Vector2(0, -15)) < 38 and invulnerability <= 0:
+		elif b.enemy:
+			var ally_hit := -1
+			for ally_index in range(allies.size()):
+				if b.pos.distance_to(allies[ally_index].pos + Vector2(0, -15)) < 38:
+					ally_hit = ally_index
+					break
+			if ally_hit >= 0:
+				allies[ally_hit].hp -= 8
+				if allies[ally_hit].hp <= 0:
+					allies.remove_at(ally_hit)
+				b.life = 0
+			elif b.pos.distance_to(player_pos + Vector2(0, -15)) < 38 and invulnerability <= 0:
 				player_health = maxi(0, player_health - 8)
 				invulnerability = 0.24
 				b.life = 0
