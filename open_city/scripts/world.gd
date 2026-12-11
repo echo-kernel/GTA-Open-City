@@ -472,6 +472,8 @@ func use_nearby_shop() -> void:
 			house_owned = true
 			save_progress()
 		enter_house()
+		else:
+			enter_house()
 		return
 	var price: int = nearby_shop["price"]
 	if wallet < price:
@@ -515,11 +517,11 @@ func create_environment() -> void:
 	sky.sky_material = sky_material
 	environment.sky = sky
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	environment.ambient_light_energy = 0.72
+	environment.ambient_light_energy = 0.66
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	environment.tonemap_exposure = 1.05
+	environment.tonemap_exposure = 0.90
 	environment.adjustment_enabled = true
-	environment.adjustment_contrast = 1.08
+	environment.adjustment_contrast = 1.04
 	environment.fog_enabled = true
 	environment.fog_light_color = Color(0.66, 0.75, 0.83)
 	environment.fog_density = 0.00045
@@ -528,9 +530,9 @@ func create_environment() -> void:
 	add_child(world_env)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-48, -32, 0)
-	sun.light_energy = 1.35
+	sun.light_energy = 1.08
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 95.0
+	sun.directional_shadow_max_distance = 78.0
 	add_child(sun)
 
 func make_material(color: Color, roughness := 0.9) -> StandardMaterial3D:
@@ -798,13 +800,13 @@ func create_player() -> void:
 	pivot.position.y = 1.5
 	player.add_child(pivot)
 	var arm := SpringArm3D.new()
-	arm.spring_length = 5.5
+	arm.spring_length = 4.25
 	arm.position.y = 0.2
 	pivot.add_child(arm)
 	var camera := Camera3D.new()
 	camera.name = "PlayerCamera"
 	camera.current = true
-	camera.fov = 72
+	camera.fov = 68
 	arm.add_child(camera)
 	player.set("camera_pivot", pivot)
 	player.set("camera", camera)
@@ -845,11 +847,33 @@ func create_hud() -> void:
 	var hud := CanvasLayer.new()
 	hud.set_script(HUD_SCRIPT)
 	add_child(hud)
+	var hud_backplate := PanelContainer.new()
+	hud_backplate.name = "MissionHudBackplate"
+	hud_backplate.anchor_left = 0.012
+	hud_backplate.anchor_top = 0.015
+	hud_backplate.anchor_right = 0.988
+	hud_backplate.anchor_bottom = 0.135
+	hud_backplate.offset_left = 8
+	hud_backplate.offset_top = 6
+	hud_backplate.offset_right = -8
+	hud_backplate.offset_bottom = -4
+	var panel_style := StyleBoxFlat.new()
+	panel_style.bg_color = Color(0.018, 0.035, 0.052, 0.78)
+	panel_style.set_corner_radius_all(12)
+	panel_style.set_border_width_all(1)
+	panel_style.border_color = Color(0.25, 0.43, 0.52, 0.72)
+	hud_backplate.add_theme_stylebox_override("panel", panel_style)
+	hud.add_child(hud_backplate)
 	message_label = Label.new()
+	message_label.name = "MissionStatus"
 	message_label.text = "MOVE  •  RUN  •  JUMP"
-	message_label.position = Vector2(18, 18)
-	message_label.add_theme_font_size_override("font_size", 22)
-	hud.add_child(message_label)
+	message_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	message_label.clip_text = true
+	message_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	message_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	message_label.add_theme_font_size_override("font_size", 16)
+	message_label.add_theme_color_override("font_color", Color(0.92, 0.97, 1.0))
+	hud_backplate.add_child(message_label)
 
 
 func create_service_vehicles() -> void:
@@ -863,7 +887,7 @@ func create_service_vehicles() -> void:
 		var helicopter := CharacterBody3D.new()
 		helicopter.name = "PoliceHelicopter"
 		helicopter.set_script(HELICOPTER_SCRIPT)
-		helicopter.position = Vector3(40, 12.0, -40)
+		helicopter.position = Vector3(-110, 12.0, 112)
 		var helicopter_collision := CollisionShape3D.new()
 		var helicopter_shape := BoxShape3D.new()
 		helicopter_shape.size = Vector3(3.5, 1.8, 7.0)
