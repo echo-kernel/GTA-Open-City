@@ -38,8 +38,30 @@ func _ready() -> void:
 				steer_nodes.append(part)
 		steering_wheel = vehicle_model.find_child("steering_wheel", true, false) as Node3D
 
+func _process(delta: float) -> void:
+	if not auto_drive or driver != null or auto_route.size() < 2:
+		return
+	var target := auto_route[auto_route_index]
+	var offset := target - global_position
+	offset.y = 0.0
+	if offset.length() < 5.0:
+		auto_route_index = (auto_route_index + 1) % auto_route.size()
+		target = auto_route[auto_route_index]
+		offset = target - global_position
+		offset.y = 0.0
+	if offset.length() > 0.1:
+		var direction := offset.normalized()
+		var desired_yaw := atan2(-direction.x, -direction.z)
+		rotation.y = lerp_angle(rotation.y, desired_yaw, minf(1.0, turn_speed * delta))
+		speed = max_speed * 0.62
+		global_position += -global_transform.basis.z * speed * delta
+		global_position.y = 0.15
+
 func _physics_process(delta: float) -> void:
 	physics_ticks += 1
+	if auto_drive and driver == null:
+		velocity = Vector3.ZERO
+		return
 	if not is_on_floor():
 		velocity.y -= gravity * delta
 
