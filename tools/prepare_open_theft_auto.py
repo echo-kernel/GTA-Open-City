@@ -24,16 +24,51 @@ text = text.replace('package/unique_name="com.mehulkapadia.opentheftauto"', 'pac
 text = text.replace('package/name="Open Theft Auto"', 'package/name="GTA Open City"')
 presets.write_text(text, encoding="utf-8")
 
-# Avoid a text-based loading sequence. Keep the native splash as brief as
-# possible, and yield while the expensive facade batching runs so Android
-# does not appear frozen at the final "Finishing..." stage.
+# Start the scene as soon as its player/camera are ready, then generate
+# the city over subsequent frames with no progress overlay. This prevents
+# the native splash from covering the entire procedural build.
 world_script = root / "scripts" / "world.gd"
 architecture_script = root / "scripts" / "architecture.gd"
+game_script = root / "scripts" / "game.gd"
 world_text = world_script.read_text(encoding="utf-8")
 architecture_text = architecture_script.read_text(encoding="utf-8")
+game_text = game_script.read_text(encoding="utf-8")
 
-# The architecture batch conversion used to build every MultiMesh in one
-# uninterrupted loop. Split that work over frames to prevent a long UI stall.
+if "signal generation_finished" not in world_text:
+    world_text = world_text.replace(
+        "extends Node3D\n",
+        "extends Node3D\n\nsignal generation_finished\nvar generation_complete := false\n",
+        1,
+    )
+
+# Yield after the major world sections. The first yield is after the ground,
+# allowing game.gd to finish creating its player and camera and render a real
+# scene instead of leaving the Godot splash over the whole build.
+phase_calls = [
+    "_add_ground()",
+    "_build_city()",
+    "_place_lamps()",
+    "_build_airport()",
+    "_build_beach()",
+    "_build_presidential_residence()",
+    "_build_docks()",
+    "_build_space_facility()",
+    "_build_moon()",
+    "_build_space_vista()",
+    "_build_island()",
+    "_build_trading_floor()",
+    "track.build()",
+    "_add_suburbs()",
+    "_add_outer_landscape()",
+]
+for call in phase_calls:
+    old = "\t" + call + "\n"
+    new = old + "\tawait get_tree().process_frame\n"
+    if old in world_text and new not in world_text:
+        world_text = world_text.replace(old,new,1)
+
+# Make the final facade batching yield periodically. This was the point where
+# the previous build appeared stuck at "Finishing...".
 old_finish = """func finish() -> void:
 \tfor key in batches:
 \t\tvar batch: Dictionary = batches[key]
@@ -66,49 +101,39 @@ new_finish = """func finish() -> void:
 \t\tinstance.multimesh = mm
 \t\tadd_child(instance)
 \t\tprocessed += 1
-\t\tif processed % 12 == 0:
+\t\tif processed % 8 == 0:
 \t\t\tawait get_tree().process_frame
 \tbatches.clear()
 """
 if old_finish in architecture_text:
     architecture_text = architecture_text.replace(old_finish,new_finish,1)
-elif "if processed % 12 == 0:" not in architecture_text:
-    raise SystemExit("Expected Architecture.finish() implementation not found")
-architecture_script.write_text(architecture_text,encoding="utf-8")
+elif "if processed % 8 == 0:" not in architecture_text:
+    raise SystemExit("Architecture.finish() source did not match expected implementation")
 
-# World generation yields after each large construction phase, without
-# painting a fake progress screen over the game.
-if "signal generation_progress(message: String)" in world_text:
-    world_text = world_text.replace("\nsignal generation_progress(message: String)\n","\n",1)
 world_text = world_text.replace("\tarchitecture.finish()\n","\tawait architecture.finish()\n",1)
-world_script.write_text(world_text,encoding="utf-8")
-
-# Remove the prior custom loading overlay and its progress-label connection.
-game_script = root / "scripts" / "game.gd"
-game_text = game_script.read_text(encoding="utf-8")
-overlay_start = game_text.find("\tvar loading_layer := CanvasLayer.new()\n")
-if overlay_start >= 0:
-    overlay_end = game_text.find("\t_setup_environment()\n",overlay_start)
-    if overlay_end < 0:
-        raise SystemExit("Could not locate end of loading overlay in _ready().")
-    game_text = game_text[:overlay_start] + game_text[overlay_end:]
-old_generation = """\tworld.generation_progress.connect(func(message: String) -> void:
-\t\tloading_label.text = message
-\t)
-\tawait world.generate()
-\tloading_layer.queue_free()
-"""
-if old_generation in game_text:
-    game_text = game_text.replace(old_generation,"\tawait world.generate()\n",1)
-elif "\tawait world.generate()\n" not in game_text:
-    raise SystemExit("Expected world generation call not found.")
-# Never force desktop exclusive fullscreen on Android.
-game_text = game_text.replace(
-    "\tDisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN)\n",
-    "\tif not OS.has_feature(\"mobile\"):\n\t\tDisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN)\n",
+world_text = world_text.replace(
+    "\t_refresh_forbes_banners()\n",
+    "\t_refresh_forbes_banners()\n\tgeneration_complete = true\n\tgeneration_finished.emit()\n",
     1,
 )
+world_script.write_text(world_text,encoding="utf-8")
+architecture_script.write_text(architecture_text,encoding="utf-8")
+
+# Kick off generation without blocking the rest of _ready(). Once the player,
+# camera, HUD and controls exist, _ready waits on a completion signal. There
+# is no custom text loading screen; the real scene can render during the build.
+if "world.generate()\n" not in game_text:
+    raise SystemExit("Could not find original world.generate() call")
+if "await world.generation_finished" not in game_text:
+    tail = "\tInput.mouse_mode = Input.MOUSE_MODE_VISIBLE\n"
+    if tail not in game_text:
+        raise SystemExit("Could not find end of game _ready()")
+    game_text = game_text.replace(
+        tail,
+        tail + "\tif not world.generation_complete:\n\t\tawait world.generation_finished\n\t_on_start()\n",
+        1,
+    )
 game_script.write_text(game_text,encoding="utf-8")
 
-print("Prepared Open Theft Auto with no custom loading overlay and frame-yielding facade batching.")
+print("Prepared direct scene startup with frame-yielded city generation and batched facade finishing.")
 print("Prepared pinned Open Theft Auto for Android landscape and phased startup loading.")
