@@ -41,6 +41,25 @@ if "signal generation_finished" not in world_text:
         1,
     )
 
+# The 13x13 downtown grid is itself a sizeable synchronous loop. Yield
+# every two block rows so the first visible scene remains responsive while
+# the city is populated around the camera.
+city_marker = """\t\t\t\t\t_add_villa(cx, cz)
+
+\tfor i in 44:
+"""
+city_replacement = """\t\t\t\t\t_add_villa(cx, cz)
+\t\tif bx % 2 == 1:
+\t\t\tawait get_tree().process_frame
+
+\tfor i in 44:
+"""
+if city_marker in world_text:
+    world_text = world_text.replace(city_marker,city_replacement,1)
+elif "if bx % 2 == 1:" not in world_text:
+    raise SystemExit("Could not find the end of the downtown block-generation loop")
+world_text = world_text.replace("\t_build_city()\n","\tawait _build_city()\n",1)
+
 # Yield after the major world sections. The first yield is after the ground,
 # allowing game.gd to finish creating its player and camera and render a real
 # scene instead of leaving the Godot splash over the whole build.
