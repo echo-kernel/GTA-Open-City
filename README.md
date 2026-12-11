@@ -1,21 +1,17 @@
-# Open City Games
+# Arena Strike
 
-This repository contains **two separate Godot projects**:
+This repository now builds one Android game: **Arena Strike**, an original 2D jetpack arena shooter inspired by the classic side-view dual-stick shooter genre.
 
-- [Open City](open_city/) — 3D open-world driving and action game.
-- [Arena Strike](arena_strike/) — independent 2D jetpack arena shooter.
+## Android APK
 
-They share one GitHub repository and one CI workflow, but each has its own `project.godot`, main scene, scripts, Android package ID, export preset and APK.
+GitHub Actions builds one artifact:
 
-## Android builds
-
-GitHub Actions builds and uploads two independent artifacts:
-
-- `OpenCity-Android-APK`
 - `ArenaStrike-Android-APK`
 
-Open the latest successful workflow run under Actions to download each APK separately.
+Open **Actions → Build Arena Strike Android APK** and download the artifact from the latest successful run.
 
-## Build locally
+## Current gameplay scope
 
-Use Godot 4.3 and the Android export templates. Open `open_city/project.godot` or `arena_strike/project.godot` as two different projects.
+The current project is an early playable foundation with side-view arenas, jetpack movement, dual-stick touch aiming, enemy bots, weapons, grenades, and melee. It is not yet a complete Mini Militia Classic-equivalent: online/LAN multiplayer, full weapon roster, pickup system, polished character animation, and the original game's maps/assets are not included.
+
+The goal is to develop the classic gameplay feel with original code, artwork, audio, maps, and a distinct name.
