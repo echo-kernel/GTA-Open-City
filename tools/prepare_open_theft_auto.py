@@ -143,13 +143,18 @@ architecture_script.write_text(architecture_text,encoding="utf-8")
 # is no custom text loading screen; the real scene can render during the build.
 if "world.generate()\n" not in game_text:
     raise SystemExit("Could not find original world.generate() call")
+# Hide the title menu during construction; automatically enter gameplay as
+# soon as the city is ready, so no premature tap can start an incomplete world.
+hud_add = "\tadd_child(hud)\n"
+if hud_add in game_text and "\thud.visible = false\n" not in game_text:
+    game_text = game_text.replace(hud_add, hud_add + "\thud.visible = false\n", 1)
 if "await world.generation_finished" not in game_text:
     tail = "\tInput.mouse_mode = Input.MOUSE_MODE_VISIBLE\n"
     if tail not in game_text:
         raise SystemExit("Could not find end of game _ready()")
     game_text = game_text.replace(
         tail,
-        tail + "\tif not world.generation_complete:\n\t\tawait world.generation_finished\n\t_on_start()\n",
+        tail + "\tif not world.generation_complete:\n\t\tawait world.generation_finished\n\thud.visible = true\n\t_on_start()\n",
         1,
     )
 game_script.write_text(game_text,encoding="utf-8")
