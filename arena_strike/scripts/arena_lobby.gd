@@ -65,6 +65,7 @@ func _build_ui() -> void:
 	_add_choice(mode_row, "SURVIVAL", func(): _set_mode(0))
 	_add_choice(mode_row, "FREE FOR ALL", func(): _set_mode(1))
 	_add_choice(mode_row, "TEAM BATTLE", func(): _set_mode(2))
+	_add_choice(mode_row, "CAPTURE FLAG", func(): _set_mode(3))
 
 	content.add_child(_section_label("BATTLE MAP"))
 	map_label = _value_label(MAPS[selected_map])
