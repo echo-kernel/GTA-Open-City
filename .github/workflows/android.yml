@@ -94,9 +94,8 @@ jobs:
         run: |
           set -u
           mkdir -p build
-          set +e
-          godot --headless --verbose --path arena_strike --export-debug "Android" build/ArenaStrike.apk
-          export_status=$?
+          export_status=0
+          godot --headless --verbose --path arena_strike --export-debug "Android" build/ArenaStrike.apk || export_status=$?
           set -e
 
           # Godot 4.3 can return a non-zero shutdown status after producing a
