@@ -44,7 +44,7 @@ func _run_gameplay_checks() -> void:
 	var building_count := buildings.size()
 	for child in buildings:
 		var model := child.get_node_or_null("Node3D") as Node3D
-		if model == null and child.get_child_count() > 0:
+		if child.get_child_count() > 0:
 			model = child.get_child(0) as Node3D
 			if model == null:
 				continue
