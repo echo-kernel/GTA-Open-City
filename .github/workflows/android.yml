@@ -176,6 +176,14 @@ jobs:
           test -s open_city/assets/realistic_human.glb
           test -s open_city/assets/city_bus.glb
 
+      - name: Import combined Open City Games launcher project
+        run: godot --headless --path . --editor --import --quit
+
+      - name: Verify combined launcher and original Open City gameplay
+        run: |
+          godot --headless --path . --quit-after 2
+          godot --headless --path . --script res://tools/gameplay_smoke.gd
+
       - name: Import and verify Open City project
         run: godot --headless --path open_city --editor --import --quit
 
@@ -200,6 +208,13 @@ jobs:
         timeout-minutes: 62
         run: godot --headless --path . --script res://tools/endurance_test.gd
 
+      - name: Export combined Open City Games Android APK
+        run: |
+          mkdir -p build
+          godot --headless --verbose --path . --export-release "Android" build/OpenCityGames.apk
+          test -s build/OpenCityGames.apk
+          ls -lh build/OpenCityGames.apk
+
       - name: Export Open City Android APK
         run: |
           mkdir -p open_city/build
@@ -213,6 +228,14 @@ jobs:
           godot --headless --verbose --path arena_strike --export-release "Android" arena_strike/build/ArenaStrike.apk
           test -s arena_strike/build/ArenaStrike.apk
           ls -lh arena_strike/build/ArenaStrike.apk
+
+      - name: Upload combined Open City Games APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: OpenCityGames-Android-APK
+          path: build/OpenCityGames.apk
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Upload Open City APK
         uses: actions/upload-artifact@v4
