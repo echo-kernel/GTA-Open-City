@@ -1,0 +1,756 @@
+extends Node3D
+
+const PLAYER_SCRIPT = preload("res://scripts/player.gd")
+const CAR_SCRIPT = preload("res://scripts/car.gd")
+const HUD_SCRIPT = preload("res://scripts/touch_hud.gd")
+const HELICOPTER_SCRIPT = preload("res://scripts/helicopter.gd")
+const POLICE_SCRIPT = preload("res://scripts/police_ai.gd")
+const HUMAN_MODELS = [
+	"res://assets/realistic_human.glb",
+	"res://assets/road_worker.glb",
+	"res://assets/hiker.glb",
+	"res://assets/dog_walker.glb"
+]
+const BUILDING_MODELS = [
+	"res://assets/city_building.glb",
+	"res://assets/office_tower.glb",
+	"res://assets/apartment_block.glb",
+	"res://assets/roadside_diner.glb",
+	"res://assets/roadside_motel.glb"
+]
+const CAR_MODEL = "res://assets/city_car.glb"
+const STREET_LAMP_MODEL = "res://assets/city_street_lamp.glb"
+var player: CharacterBody3D
+var car: CharacterBody3D
+var message_label: Label
+var nearby_car := false
+var building_scenes: Array[PackedScene] = []
+var human_scene: PackedScene
+var human_scenes: Array[PackedScene] = []
+var car_scene: PackedScene
+var emergency_scenes: Dictionary = {}
+var driveable_vehicles: Array[Node3D] = []
+var nearest_vehicle: Node3D = null
+var street_lamp_scene: PackedScene
+var mission_targets: Array[Vector3] = [Vector3(80.0, -0.1, 80.0), Vector3(-80.0, -0.1, 80.0), Vector3(-80.0, -0.1, -80.0)]
+var mission_index := 0
+var mission_cash := 0
+var mission_marker: Node3D
+var wallet := 5000
+var wanted_level := 0
+var wanted_decay := 0.0
+var shop_locations: Array[Dictionary] = []
+var nearby_shop: Dictionary = {}
+var inventory := {"ammo": 0, "food": 0, "clothing": 0, "repair_kits": 0}
+
+func _ready() -> void:
+	load_game_assets()
+	create_environment()
+	generate_city()
+	create_city_services()
+	create_street_lights()
+	create_player()
+	create_car()
+	create_service_vehicles()
+	create_police_patrol()
+	create_ambient_population()
+	create_hud()
+	create_mission_marker()
+	validate_runtime_meshes(self)
+
+func load_game_assets() -> void:
+	human_scenes.clear()
+	for model_path in HUMAN_MODELS:
+		var loaded_human := load(model_path) as PackedScene
+		if loaded_human != null:
+			human_scenes.append(loaded_human)
+	human_scene = human_scenes[0] if not human_scenes.is_empty() else null
+	building_scenes.clear()
+	for model_path in BUILDING_MODELS:
+		var loaded_building := load(model_path) as PackedScene
+		if loaded_building != null:
+			building_scenes.append(loaded_building)
+	car_scene = load(CAR_MODEL) as PackedScene
+	emergency_scenes = {"police": load("res://assets/indian_police_car.glb") as PackedScene, "ambulance": load("res://assets/ambulance.glb") as PackedScene, "helicopter": load("res://assets/police_helicopter.glb") as PackedScene, "motorcycle": load("res://assets/police_motorcycle.glb") as PackedScene, "bus": load("res://assets/city_bus.glb") as PackedScene, "military": load("res://assets/military_truck.glb") as PackedScene}
+	street_lamp_scene = load(STREET_LAMP_MODEL) as PackedScene
+	if street_lamp_scene == null:
+		push_error("Street lamp model failed to import.")
+	if human_scene == null or building_scenes.size() != BUILDING_MODELS.size() or car_scene == null:
+		push_error("Required realistic GLB game assets failed to import. Check the asset download and Godot import step.")
+
+func _process(_delta: float) -> void:
+	if player == null or car == null or message_label == null:
+		return
+	var active_vehicle: Node3D = player.get("active_vehicle")
+	var driving := active_vehicle != null
+	update_city_interactions(get_process_delta_time())
+	nearby_car = false
+	nearest_vehicle = null
+	if not driving:
+		var nearest_distance := 5.5
+		for vehicle in driveable_vehicles:
+			if is_instance_valid(vehicle):
+				var vehicle_distance := player.global_position.distance_to(vehicle.global_position)
+				if vehicle_distance < nearest_distance:
+					nearest_distance = vehicle_distance
+					nearest_vehicle = vehicle
+		nearby_car = nearest_vehicle != null
+	if Input.is_action_just_pressed("interact"):
+		if nearby_shop.size() > 0:
+			use_nearby_shop()
+		elif not driving and nearest_vehicle != null:
+			if nearest_vehicle != car:
+				wanted_level = mini(5, maxi(1, wanted_level + 1))
+				wanted_decay = 0.0
+			player.call("enter_vehicle", nearest_vehicle)
+	var actor_position: Vector3 = active_vehicle.global_position if driving else player.global_position
+	if mission_index < mission_targets.size() and actor_position.distance_to(mission_targets[mission_index]) < 6.0:
+		mission_cash += 2500
+		wallet += 2500
+		mission_index += 1
+		if mission_index < mission_targets.size():
+			update_mission_marker()
+		else:
+			mission_marker.visible = false
+	if nearby_shop.size() > 0:
+		message_label.text = "TAP INTERACT  •  %s  •  $%d  •  WALLET $%d" % [nearby_shop["title"], nearby_shop["price"], wallet]
+	elif mission_index >= mission_targets.size():
+		message_label.text = "DELIVERY COMPLETE  •  CASH  $%d  •  WALLET $%d" % [mission_cash, wallet]
+	elif driving:
+		var distance := roundi(actor_position.distance_to(mission_targets[mission_index]))
+		message_label.text = "DELIVERY RUN  •  CHECKPOINT %d/3  •  %dm  •  $%d" % [mission_index + 1, distance, mission_cash]
+	elif nearby_car:
+		var distance := roundi(player.global_position.distance_to(mission_targets[mission_index]))
+		message_label.text = "TAP ENTER TO DRIVE  •  CHECKPOINT %d/3  •  %dm" % [mission_index + 1, distance]
+	else:
+		var distance := roundi(player.global_position.distance_to(mission_targets[mission_index]))
+		message_label.text = "DELIVERY MISSION  •  GET IN THE CAR  •  %dm" % distance
+
+	message_label.text += "  •  WANTED %d  •  $%d  •  HP %d/%d" % [wanted_level, wallet, roundi(player.get("health")), roundi(player.get("max_health"))]
+
+func create_city_services() -> void:
+	shop_locations.clear()
+	add_landmark("POLICE DEPARTMENT", Vector3(-120, 0, -120), Vector3(25, 8, 18), Color(0.12, 0.20, 0.30))
+	add_landmark("CITY HOSPITAL", Vector3(120, 0, -120), Vector3(28, 10, 20), Color(0.82, 0.84, 0.82))
+	add_landmark("MILITARY BASE", Vector3(-120, 0, 120), Vector3(30, 7, 24), Color(0.28, 0.34, 0.23))
+	add_landmark("AIRPORT TERMINAL", Vector3(120, 0, 120), Vector3(34, 8, 22), Color(0.58, 0.63, 0.68))
+	add_landmark("SEAPORT", Vector3(0, 0, -145), Vector3(34, 6, 16), Color(0.32, 0.40, 0.46))
+	add_landmark("AUTO DEALERSHIP", Vector3(0, 0, 120), Vector3(24, 6, 18), Color(0.18, 0.24, 0.30))
+	add_shop("HOSPITAL PHARMACY", Vector3(120, 0, -100), 500, "health")
+	add_shop("CLOTHING STORE", Vector3(40, 0, 0), 300, "clothes")
+	add_shop("GUN SHOP", Vector3(-40, 0, 0), 700, "ammo")
+	add_shop("SUPERMARKET", Vector3(0, 0, 40), 150, "food")
+	add_shop("AUTO GARAGE", Vector3(80, 0, 0), 400, "repair")
+	add_shop("DINER", Vector3(-80, 0, 0), 100, "food")
+
+func add_landmark(title: String, location: Vector3, dimensions: Vector3, tint: Color) -> void:
+	var building := add_box(self, location + Vector3(0, dimensions.y * 0.5, 0), dimensions, make_material(tint), true)
+	building.name = title.replace(" ", "_")
+	var sign := Label3D.new()
+	sign.text = title
+	sign.font_size = 30
+	sign.outline_size = 8
+	sign.position = location + Vector3(0, dimensions.y + 2.0, dimensions.z * 0.5 + 0.5)
+	sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	add_child(sign)
+
+func add_shop(title: String, location: Vector3, price: int, kind: String) -> void:
+	var shop := StaticBody3D.new()
+	shop.name = title.replace(" ", "_")
+	shop.position = location
+	add_child(shop)
+	var body_mesh := MeshInstance3D.new()
+	var body_box := BoxMesh.new()
+	body_box.size = Vector3(9, 4.5, 7)
+	body_box.material = make_material(Color(0.20, 0.25, 0.30))
+	body_mesh.mesh = body_box
+	body_mesh.position.y = 2.25
+	shop.add_child(body_mesh)
+	var sign := Label3D.new()
+	sign.text = title
+	sign.font_size = 24
+	sign.outline_size = 7
+	sign.position = Vector3(0, 5.2, 3.7)
+	shop.add_child(sign)
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(9, 4.5, 7)
+	collision.shape = shape
+	collision.position.y = 2.25
+	shop.add_child(collision)
+	shop_locations.append({"title": title, "position": location, "price": price, "kind": kind})
+
+func update_city_interactions(delta: float) -> void:
+	nearby_shop = {}
+	if wanted_level > 0:
+		wanted_decay += delta
+		if wanted_decay >= 35.0:
+			wanted_decay = 0.0
+			wanted_level = maxi(0, wanted_level - 1)
+	if player == null or player.get("active_vehicle") != null:
+		return
+	var nearest_distance := 999999.0
+	for shop in shop_locations:
+		var distance: float = player.global_position.distance_to(shop["position"])
+		if distance < 11.0 and distance < nearest_distance:
+			nearest_distance = distance
+			nearby_shop = shop
+
+func use_nearby_shop() -> void:
+	var price: int = nearby_shop["price"]
+	if wallet < price:
+		message_label.text = "NOT ENOUGH CASH  •  NEED $%d" % price
+		return
+	var kind: String = nearby_shop["kind"]
+	if kind == "health":
+		wallet -= price
+		player.set("health", player.get("max_health"))
+	elif kind == "repair":
+		wallet -= price
+		inventory["repair_kits"] += 1
+	elif kind == "clothes":
+		wallet -= price
+		inventory["clothing"] += 1
+	elif kind == "food":
+		wallet -= price
+		inventory["food"] += 1
+		player.set("health", minf(player.get("max_health"), player.get("health") + 15.0))
+	elif kind == "ammo":
+		wallet -= price
+		inventory["ammo"] += 12
+	message_label.text = "%s BOUGHT  •  CASH $%d  •  AMMO %d" % [nearby_shop["title"], wallet, inventory["ammo"]]
+	nearby_shop = {}
+
+func create_environment() -> void:
+	var world_env := WorldEnvironment.new()
+	var environment := Environment.new()
+	environment.background_mode = Environment.BG_SKY
+	var sky := Sky.new()
+	var sky_material := ProceduralSkyMaterial.new()
+	sky_material.sky_top_color = Color(0.12, 0.22, 0.36)
+	sky_material.sky_horizon_color = Color(0.72, 0.78, 0.82)
+	sky_material.ground_bottom_color = Color(0.12, 0.13, 0.14)
+	sky_material.ground_horizon_color = Color(0.48, 0.49, 0.47)
+	sky.sky_material = sky_material
+	environment.sky = sky
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	environment.ambient_light_energy = 0.72
+	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	environment.tonemap_exposure = 1.05
+	environment.adjustment_enabled = true
+	environment.adjustment_contrast = 1.08
+	world_env.environment = environment
+	add_child(world_env)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-48, -32, 0)
+	sun.light_energy = 1.35
+	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 110.0
+	add_child(sun)
+
+func make_material(color: Color, roughness := 0.9) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = roughness
+	return material
+
+func add_box(parent: Node3D, pos: Vector3, size: Vector3, material: Material, collision := true) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	body.position = pos
+	parent.add_child(body)
+	var mesh := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = size
+	box.material = material
+	mesh.mesh = box
+	body.add_child(mesh)
+	if collision:
+		var shape := CollisionShape3D.new()
+		var box_shape := BoxShape3D.new()
+		box_shape.size = size
+		shape.shape = box_shape
+		body.add_child(shape)
+	return body
+
+func add_road_surface(pos: Vector3, size: Vector2, rotation_y := 0.0) -> void:
+	var road := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = size
+	plane.subdivide_width = 12
+	plane.subdivide_depth = 12
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.72, 0.72, 0.72)
+	mat.roughness = 0.96
+	var asphalt_path := "res://assets/road_color.jpg"
+	var normal_path := "res://assets/road_normal.jpg"
+	if ResourceLoader.exists(asphalt_path):
+		mat.albedo_texture = load(asphalt_path)
+		mat.uv1_scale = Vector3(size.x / 7.5, size.y / 7.5, 1)
+	if ResourceLoader.exists(normal_path):
+		mat.normal_enabled = true
+		mat.normal_texture = load(normal_path)
+		mat.normal_scale = 0.45
+	plane.material = mat
+	road.mesh = plane
+	road.position = pos
+	road.rotation.y = rotation_y
+	add_child(road)
+
+func create_island_coast() -> void:
+	var sand := make_material(Color(0.78, 0.68, 0.48), 0.95)
+	var water_material := StandardMaterial3D.new()
+	water_material.albedo_color = Color(0.025, 0.24, 0.38, 0.92)
+	water_material.roughness = 0.24
+	water_material.metallic = 0.12
+	water_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var ocean := MeshInstance3D.new()
+	ocean.name = "SurroundingOcean"
+	var ocean_mesh := PlaneMesh.new()
+	ocean_mesh.size = Vector2(900, 900)
+	ocean_mesh.material = water_material
+	ocean.mesh = ocean_mesh
+	ocean.position = Vector3(0, -1.35, 0)
+	add_child(ocean)
+	var beach := StaticBody3D.new()
+	beach.name = "SandyBeachPerimeter"
+	add_child(beach)
+	var strips := [
+		[Vector3(0, -0.08, -169), Vector3(360, 0.65, 18)],
+		[Vector3(0, -0.08, 169), Vector3(360, 0.65, 18)],
+		[Vector3(-169, -0.08, 0), Vector3(18, 0.65, 320)],
+		[Vector3(169, -0.08, 0), Vector3(18, 0.65, 320)]
+	]
+	for item in strips:
+		var mesh := MeshInstance3D.new()
+		var box := BoxMesh.new()
+		box.size = item[1]
+		box.material = sand
+		mesh.mesh = box
+		mesh.position = item[0]
+		beach.add_child(mesh)
+		var shape := CollisionShape3D.new()
+		var collision_box := BoxShape3D.new()
+		collision_box.size = item[1]
+		shape.shape = collision_box
+		shape.position = item[0]
+		beach.add_child(shape)
+
+	# Invisible perimeter walls keep the player and vehicles on the island.
+	# The visible sand remains walkable; the ocean starts beyond this safety edge.
+	var boundary_specs := [
+		[Vector3(0, 5.0, -181), Vector3(370, 12, 2)],
+		[Vector3(0, 5.0, 181), Vector3(370, 12, 2)],
+		[Vector3(-181, 5.0, 0), Vector3(2, 12, 370)],
+		[Vector3(181, 5.0, 0), Vector3(2, 12, 370)]
+	]
+	for spec in boundary_specs:
+		var boundary := StaticBody3D.new()
+		boundary.name = "InvisibleIslandBoundary"
+		boundary.position = spec[0]
+		var boundary_shape := CollisionShape3D.new()
+		var boundary_box := BoxShape3D.new()
+		boundary_box.size = spec[1]
+		boundary_shape.shape = boundary_box
+		boundary.add_child(boundary_shape)
+		add_child(boundary)
+
+func generate_city() -> void:
+	var ground_mat := make_material(Color(0.20, 0.25, 0.19))
+	add_box(self, Vector3(0, -1.0, 0), Vector3(320, 2.0, 320), ground_mat)
+	create_island_coast()
+	var concrete := make_material(Color(0.42, 0.43, 0.42))
+	for i in range(-3, 4):
+		var lane_pos := float(i * 40)
+		add_road_surface(Vector3(0, 0.025, lane_pos), Vector2(320, 13))
+		add_road_surface(Vector3(lane_pos, 0.025, 0), Vector2(320, 13), PI / 2.0)
+		for side in [-1, 1]:
+			add_box(self, Vector3(0, 0.02, lane_pos + side * 7.5), Vector3(320, 0.18, 1.0), concrete, true)
+			add_box(self, Vector3(lane_pos + side * 7.5, 0.02, 0), Vector3(1.0, 0.18, 320), concrete, true)
+		for dash in range(-9, 10):
+			var mark := MeshInstance3D.new()
+			var mark_mesh := BoxMesh.new()
+			mark_mesh.size = Vector3(3.2, 0.025, 0.13)
+			mark_mesh.material = make_material(Color(0.88, 0.84, 0.68), 0.7)
+			mark.mesh = mark_mesh
+			mark.position = Vector3(dash * 16.0, 0.045, lane_pos)
+			add_child(mark)
+			var cross_mark := MeshInstance3D.new()
+			var cross_mesh := BoxMesh.new()
+			cross_mesh.size = Vector3(3.2, 0.025, 0.13)
+			cross_mesh.material = mark_mesh.material
+			cross_mark.mesh = cross_mesh
+			cross_mark.position = Vector3(lane_pos, 0.045, dash * 16.0)
+			cross_mark.rotation.y = PI / 2.0
+			add_child(cross_mark)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 20261210
+	for x in range(-3, 3):
+		for z in range(-3, 3):
+			var center := Vector3(x * 40 + 20, 0, z * 40 + 20)
+			# Keep block interiors free of raised collision slabs.
+			for n in range(2):
+				if building_scenes.is_empty():
+					continue
+				var variant := rng.randi_range(0, building_scenes.size() - 1)
+				var model_scene := building_scenes[variant]
+				var scale_factor := 1.0
+				match variant:
+					0:
+						scale_factor = rng.randf_range(8.0, 10.0)
+					1:
+						scale_factor = rng.randf_range(8.0, 10.0)
+					2:
+						scale_factor = 0.45
+					3:
+						scale_factor = 0.68
+					4:
+						scale_factor = 0.30
+				var structure := StaticBody3D.new()
+				structure.name = "CityBuilding_%02d_%02d_%02d" % [x + 3, z + 3, n]
+				structure.add_to_group("city_buildings")
+				var offset := Vector3(rng.randf_range(-7.0, 7.0), 0.0, rng.randf_range(-7.0, 7.0))
+				structure.position = center + offset
+				add_child(structure)
+				var model := model_scene.instantiate() as Node3D
+				model.scale = Vector3.ONE * scale_factor
+				model.rotation.y = float(rng.randi_range(0, 3)) * PI * 0.5
+				structure.add_child(model)
+				var bounds := place_model_on_ground(model)
+				apply_visibility_range(model, 260.0)
+				var shape := CollisionShape3D.new()
+				var box_shape := BoxShape3D.new()
+				box_shape.size = Vector3(maxf(bounds.size.x * 0.88, 2.0), maxf(bounds.size.y, 2.0), maxf(bounds.size.z * 0.88, 2.0))
+				shape.shape = box_shape
+				shape.position = bounds.position + bounds.size * 0.5
+				structure.add_child(shape)
+
+func create_player() -> void:
+	player = CharacterBody3D.new()
+	player.name = "Player"
+	player.add_to_group("player")
+	player.set_script(PLAYER_SCRIPT)
+	player.position = Vector3(-5, 0.1, 0)
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.36
+	capsule.height = 1.8
+	var collision := CollisionShape3D.new()
+	collision.shape = capsule
+	collision.position.y = 0.9
+	player.add_child(collision)
+	var visual := Node3D.new()
+	visual.name = "Visual"
+	player.add_child(visual)
+	var human_model: Node3D
+	if human_scene != null:
+		human_model = human_scene.instantiate() as Node3D
+		human_model.name = "RealisticHuman"
+		human_model.scale = Vector3.ONE * 0.95
+		human_model.rotation.y = PI
+		visual.add_child(human_model)
+		apply_visibility_range(human_model, 160.0)
+	var pivot := Node3D.new()
+	pivot.name = "CameraPivot"
+	pivot.position.y = 1.5
+	player.add_child(pivot)
+	var arm := SpringArm3D.new()
+	arm.spring_length = 5.5
+	arm.position.y = 0.2
+	pivot.add_child(arm)
+	var camera := Camera3D.new()
+	camera.name = "PlayerCamera"
+	camera.current = true
+	camera.fov = 72
+	arm.add_child(camera)
+	player.set("camera_pivot", pivot)
+	player.set("camera", camera)
+	add_child(player)
+	if human_model != null:
+		place_model_on_ground(human_model)
+
+func create_car() -> void:
+	car = CharacterBody3D.new()
+	car.name = "SportsCar"
+	car.set_script(CAR_SCRIPT)
+	car.position = Vector3(3, 0.12, 0)
+	var body_shape := CollisionShape3D.new()
+	var box_shape := BoxShape3D.new()
+	box_shape.size = Vector3(2.16, 1.31, 4.9)
+	body_shape.shape = box_shape
+	body_shape.position.y = 0.655
+	car.add_child(body_shape)
+	var vehicle_model: Node3D
+	if car_scene != null:
+		vehicle_model = car_scene.instantiate() as Node3D
+		vehicle_model.name = "DetailedVehicle"
+		vehicle_model.scale = Vector3.ONE
+		vehicle_model.rotation.y = PI
+		car.add_child(vehicle_model)
+	var cam := Camera3D.new()
+	cam.name = "Camera3D"
+	cam.position = Vector3(0, 3.3, 7.5)
+	cam.rotation_degrees = Vector3(-16, 0, 0)
+	cam.current = false
+	car.add_child(cam)
+	add_child(car)
+	if car_scene != null:
+		place_model_on_ground(vehicle_model)
+	driveable_vehicles.append(car)
+
+func create_hud() -> void:
+	var hud := CanvasLayer.new()
+	hud.set_script(HUD_SCRIPT)
+	add_child(hud)
+	message_label = Label.new()
+	message_label.text = "MOVE  •  RUN  •  JUMP"
+	message_label.position = Vector2(18, 18)
+	message_label.add_theme_font_size_override("font_size", 22)
+	hud.add_child(message_label)
+
+
+func create_service_vehicles() -> void:
+	spawn_drivable_vehicle("police", "Indian Police SUV", Vector3(0, 0.15, -20), 2.4, Vector3(2.3, 1.35, 4.8), 30.0)
+	spawn_drivable_vehicle("ambulance", "Ambulance", Vector3(0, 0.15, 20), 2.5, Vector3(2.4, 1.8, 5.5), 24.0)
+	spawn_drivable_vehicle("motorcycle", "Police Motorcycle", Vector3(-40, 0.15, 0), 2.2, Vector3(0.95, 1.2, 2.5), 34.0)
+	spawn_drivable_vehicle("bus", "City Bus", Vector3(40, 0.15, 80), 4.2, Vector3(2.7, 3.4, 10.0), 18.0)
+	spawn_drivable_vehicle("military", "Military Utility Truck", Vector3(-40, 0.15, 40), 2.5, Vector3(2.5, 2.2, 5.6), 26.0)
+	var helicopter_scene: PackedScene = emergency_scenes.get("helicopter")
+	if helicopter_scene != null:
+		var helicopter := CharacterBody3D.new()
+		helicopter.name = "PoliceHelicopter"
+		helicopter.set_script(HELICOPTER_SCRIPT)
+		helicopter.position = Vector3(40, 12.0, -40)
+		var helicopter_collision := CollisionShape3D.new()
+		var helicopter_shape := BoxShape3D.new()
+		helicopter_shape.size = Vector3(3.5, 1.8, 7.0)
+		helicopter_collision.shape = helicopter_shape
+		helicopter_collision.position.y = 0.2
+		helicopter.add_child(helicopter_collision)
+		var helicopter_model := helicopter_scene.instantiate() as Node3D
+		helicopter_model.name = "DetailedVehicle"
+		helicopter_model.scale = Vector3.ONE * 2.6
+		helicopter.add_child(helicopter_model)
+		var helicopter_camera := Camera3D.new()
+		helicopter_camera.name = "Camera3D"
+		helicopter_camera.position = Vector3(0, 5.0, 10.0)
+		helicopter_camera.rotation_degrees = Vector3(-18, 0, 0)
+		helicopter.add_child(helicopter_camera)
+		add_child(helicopter)
+		place_model_on_ground(helicopter_model)
+		driveable_vehicles.append(helicopter)
+		apply_visibility_range(helicopter_model, 240.0)
+
+func spawn_drivable_vehicle(asset_key: String, title: String, location: Vector3, model_scale: float, body_size: Vector3, vehicle_speed: float) -> void:
+	var vehicle_scene: PackedScene = emergency_scenes.get(asset_key)
+	if vehicle_scene == null:
+		push_warning("Missing vehicle asset: " + asset_key)
+		return
+	var vehicle := CharacterBody3D.new()
+	vehicle.name = title.replace(" ", "_")
+	vehicle.set_script(CAR_SCRIPT)
+	vehicle.position = location
+	vehicle.set("max_speed", vehicle_speed)
+	if asset_key == "bus":
+		vehicle.set("auto_route", PackedVector3Array([
+			Vector3(40, 0.15, 80), Vector3(40, 0.15, -80),
+			Vector3(80, 0.15, -80), Vector3(80, 0.15, 80)
+		]))
+		vehicle.set("auto_drive", true)
+	var model := vehicle_scene.instantiate() as Node3D
+	model.name = "DetailedVehicle"
+	model.scale = Vector3.ONE * model_scale
+	model.rotation.y = PI
+	vehicle.add_child(model)
+	add_child(vehicle)
+	var bounds := place_model_on_ground(model)
+	var collision := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(maxf(bounds.size.x * 0.82, body_size.x * 0.8), maxf(bounds.size.y * 0.82, body_size.y * 0.8), maxf(bounds.size.z * 0.82, body_size.z * 0.8))
+	collision.shape = box
+	collision.position = Vector3(bounds.position.x + bounds.size.x * 0.5, box.size.y * 0.5, bounds.position.z + bounds.size.z * 0.5)
+	vehicle.add_child(collision)
+	var camera := Camera3D.new()
+	camera.name = "Camera3D"
+	camera.position = Vector3(0, maxf(bounds.size.y + 1.6, 3.0), maxf(bounds.size.z * 1.25, 6.0))
+	camera.rotation_degrees = Vector3(-14, 0, 0)
+	camera.current = false
+	vehicle.add_child(camera)
+	driveable_vehicles.append(vehicle)
+	apply_visibility_range(model, 220.0)
+
+
+func create_police_patrol() -> void:
+	var police_scene: PackedScene = emergency_scenes.get("police")
+	if police_scene == null:
+		return
+	var patrol := Node3D.new()
+	patrol.name = "PolicePatrolAI"
+	patrol.set_script(POLICE_SCRIPT)
+	patrol.set("target", player)
+	patrol.set("game_world", self)
+	patrol.position = Vector3(-105, 0.15, -78)
+	var model := police_scene.instantiate() as Node3D
+	model.scale = Vector3.ONE * 2.4
+	model.rotation.y = PI
+	patrol.add_child(model)
+	add_child(patrol)
+	place_model_on_ground(model)
+	apply_visibility_range(model, 260.0)
+
+func create_ambient_population() -> void:
+	var actor_script = preload("res://scripts/ambient_actor.gd")
+	if human_scene != null:
+		for i in range(6):
+			var lane := float(i % 3)
+			var row := float(i / 3)
+			var start := Vector3(-17.0 + lane * 12.0, 0.25, 11.0 + row * 3.0)
+			var route := PackedVector3Array([
+				start,
+				start + Vector3(7.0, 0.0, 0.0),
+				start + Vector3(10.0, 0.0, 4.0),
+				start + Vector3(2.0, 0.0, 4.0)
+			])
+			var pedestrian := Node3D.new()
+			pedestrian.name = "Pedestrian_%02d" % i
+			pedestrian.set_script(actor_script)
+			pedestrian.set("movement_route", route)
+			pedestrian.set("move_speed", 1.15)
+			pedestrian.set("start_index", 0)
+			var chosen_scene := human_scenes[i % human_scenes.size()]
+			var model := chosen_scene.instantiate() as Node3D
+			model.scale = Vector3.ONE * 0.95
+			model.rotation.y = PI
+			pedestrian.add_child(model)
+			apply_visibility_range(model, 85.0)
+			add_child(pedestrian)
+			place_model_on_ground(model)
+	if car_scene != null:
+		var traffic_route := PackedVector3Array([
+			Vector3(-120.0, 0.12, -80.0),
+			Vector3(120.0, 0.12, -80.0),
+			Vector3(120.0, 0.12, 80.0),
+			Vector3(-120.0, 0.12, 80.0)
+		])
+		for i in range(4):
+			var traffic_car := Node3D.new()
+			traffic_car.name = "TrafficCar_%02d" % i
+			traffic_car.set_script(actor_script)
+			traffic_car.set("movement_route", traffic_route)
+			traffic_car.set("move_speed", 6.0 + float(i % 2) * 1.2)
+			traffic_car.set("start_index", i)
+			var model := car_scene.instantiate() as Node3D
+			model.scale = Vector3.ONE
+			model.rotation.y = PI
+			traffic_car.add_child(model)
+			apply_visibility_range(model, 180.0)
+			add_child(traffic_car)
+			place_model_on_ground(model)
+
+func place_model_on_ground(model: Node3D) -> AABB:
+	var bounds := get_model_bounds(model)
+	if bounds.size.length() > 0.001:
+		model.position.y -= bounds.position.y
+		bounds = get_model_bounds(model)
+	return bounds
+
+func get_model_bounds(root_node: Node3D) -> AABB:
+	var bounds := AABB()
+	var has_point := false
+	var parent_node := root_node.get_parent() as Node3D
+	if parent_node == null:
+		return bounds
+	var inverse := parent_node.global_transform.affine_inverse()
+	var meshes: Array[Node] = []
+	_collect_mesh_nodes(root_node, meshes)
+	for item in meshes:
+		var mesh_node := item as MeshInstance3D
+		if mesh_node.mesh == null:
+			continue
+		var local_transform := inverse * mesh_node.global_transform
+		var source := mesh_node.get_aabb()
+		for ix in range(2):
+			for iy in range(2):
+				for iz in range(2):
+					var corner := source.position + Vector3(source.size.x * ix, source.size.y * iy, source.size.z * iz)
+					var point := local_transform * corner
+					if not has_point:
+						bounds = AABB(point, Vector3.ZERO)
+						has_point = true
+					else:
+						bounds = bounds.expand(point)
+	return bounds
+
+func _collect_mesh_nodes(node: Node, output: Array[Node]) -> void:
+	if node is MeshInstance3D:
+		output.append(node)
+	for child in node.get_children():
+		_collect_mesh_nodes(child, output)
+
+func apply_visibility_range(node: Node, max_distance: float) -> void:
+	if node is MeshInstance3D and (node as MeshInstance3D).mesh != null:
+		(node as MeshInstance3D).visibility_range_end = max_distance
+	for child in node.get_children():
+		apply_visibility_range(child, max_distance)
+
+func create_street_lights() -> void:
+	if street_lamp_scene == null:
+		return
+	for x in range(-3, 4):
+		for z in range(-3, 4):
+			var lamp := street_lamp_scene.instantiate() as Node3D
+			lamp.name = "StreetLamp_%d_%d" % [x, z]
+			lamp.position = Vector3(x * 40.0 + 8.0, 0.24, z * 40.0 + 8.0)
+			lamp.rotation.y = PI * 0.5 if (x + z) % 2 == 0 else -PI * 0.5
+			add_child(lamp)
+			place_model_on_ground(lamp)
+			apply_visibility_range(lamp, 200.0)
+
+func create_mission_marker() -> void:
+	mission_marker = Node3D.new()
+	mission_marker.name = "DeliveryCheckpoint"
+	add_child(mission_marker)
+	var glow := StandardMaterial3D.new()
+	glow.albedo_color = Color(0.04, 0.72, 0.42, 0.9)
+	glow.emission_enabled = true
+	glow.emission = Color(0.02, 0.85, 0.46)
+	glow.emission_energy_multiplier = 2.2
+	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var ring_mesh := TorusMesh.new()
+	ring_mesh.inner_radius = 2.4
+	ring_mesh.outer_radius = 3.0
+	ring_mesh.rings = 36
+	ring_mesh.ring_segments = 10
+	ring_mesh.material = glow
+	var ring := MeshInstance3D.new()
+	ring.mesh = ring_mesh
+	ring.position.y = 0.25
+	mission_marker.add_child(ring)
+	var beam_mesh := CylinderMesh.new()
+	beam_mesh.top_radius = 0.10
+	beam_mesh.bottom_radius = 0.32
+	beam_mesh.height = 4.5
+	beam_mesh.material = glow
+	var beam := MeshInstance3D.new()
+	beam.mesh = beam_mesh
+	beam.position.y = 2.5
+	mission_marker.add_child(beam)
+	var beacon_mesh := SphereMesh.new()
+	beacon_mesh.radius = 0.38
+	beacon_mesh.height = 0.76
+	beacon_mesh.material = glow
+	var beacon := MeshInstance3D.new()
+	beacon.mesh = beacon_mesh
+	beacon.position.y = 5.0
+	mission_marker.add_child(beacon)
+	update_mission_marker()
+
+func update_mission_marker() -> void:
+	if mission_marker != null and mission_index < mission_targets.size():
+		mission_marker.global_position = mission_targets[mission_index]
+		mission_marker.visible = true
+
+func validate_runtime_meshes(node: Node) -> void:
+	if node is MeshInstance3D and (node as MeshInstance3D).mesh == null:
+		push_error("NULL_RUNTIME_MESH: " + str(node.get_path()))
+	for child in node.get_children():
+		validate_runtime_meshes(child)

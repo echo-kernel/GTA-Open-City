@@ -167,20 +167,32 @@ jobs:
                       raise SystemExit(f'Unsupported glTF extension remains in {path}: {required}')
           PY
 
-      - name: Import and verify Godot project
-        run: godot --headless --path . --editor --import --quit
+      - name: Assemble two independent Godot projects
+        shell: bash
+        run: |
+          set -euxo pipefail
+          mkdir -p open_city/assets arena_strike
+          cp -a assets/. open_city/assets/
+          test -s open_city/assets/realistic_human.glb
+          test -s open_city/assets/city_bus.glb
 
-      - name: Verify imported 3D assets and character animations
-        run: godot --headless --path . --script res://tools/asset_smoke.gd
+      - name: Import and verify Open City project
+        run: godot --headless --path open_city --editor --import --quit
 
-      - name: Run headless gameplay smoke test
-        run: godot --headless --path . --quit-after 120
+      - name: Verify Open City 3D assets and character animations
+        run: godot --headless --path open_city --script res://tools/asset_smoke.gd
 
-      - name: Verify vehicle movement, spawn positions and building ground contact
-        run: godot --headless --path . --script res://tools/gameplay_smoke.gd
+      - name: Run Open City gameplay smoke test
+        run: godot --headless --path open_city --quit-after 120
+
+      - name: Verify Open City vehicles, buses and building ground contact
+        run: godot --headless --path open_city --script res://tools/gameplay_smoke.gd
+
+      - name: Import and verify Arena Strike project
+        run: godot --headless --path arena_strike --editor --import --quit
 
       - name: Verify Arena Strike lobby and gameplay initialization
-        run: godot --headless --path . --script res://tools/arena_smoke.gd
+        run: godot --headless --path arena_strike --script res://tools/arena_smoke.gd
 
       # Run this full-hour check on commits explicitly requesting endurance validation.
       - name: Run one-hour open-world endurance test
@@ -188,18 +200,32 @@ jobs:
         timeout-minutes: 62
         run: godot --headless --path . --script res://tools/endurance_test.gd
 
-      - name: Export Android APK
+      - name: Export Open City Android APK
         run: |
-          mkdir -p build
-          godot --headless --verbose --path . --export-release "Android" build/OpenCity.apk
-          test -s build/OpenCity.apk
-          ls -lh build/OpenCity.apk
-          unzip -l build/OpenCity.apk | sort -k1,1nr | head -n 20
+          mkdir -p open_city/build
+          godot --headless --verbose --path open_city --export-release "Android" open_city/build/OpenCity.apk
+          test -s open_city/build/OpenCity.apk
+          ls -lh open_city/build/OpenCity.apk
 
-      - name: Upload APK
+      - name: Export Arena Strike Android APK
+        run: |
+          mkdir -p arena_strike/build
+          godot --headless --verbose --path arena_strike --export-release "Android" arena_strike/build/ArenaStrike.apk
+          test -s arena_strike/build/ArenaStrike.apk
+          ls -lh arena_strike/build/ArenaStrike.apk
+
+      - name: Upload Open City APK
         uses: actions/upload-artifact@v4
         with:
           name: OpenCity-Android-APK
-          path: build/OpenCity.apk
+          path: open_city/build/OpenCity.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload Arena Strike APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ArenaStrike-Android-APK
+          path: arena_strike/build/ArenaStrike.apk
           if-no-files-found: error
           retention-days: 14

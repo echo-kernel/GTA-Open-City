@@ -1,15 +1,21 @@
-# Open City
+# Open City Games
 
-A procedural 3D open-city action game prototype built with Godot 4.3 for Android and desktop.
+This repository contains **two separate Godot projects**:
 
-## Current playable features
-- Procedurally generated city blocks, roads and buildings
-- Third-person player movement, sprinting and jumping
-- Enter and drive a sports car; press E to exit
-- On-screen touch controls for Android
-- GitHub Actions Android APK export
+- [Open City](open_city/) — 3D open-world driving and action game.
+- [Arena Strike](arena_strike/) — independent 2D jetpack arena shooter.
 
-## Build
-Open this project in Godot 4.3. For Android, install the matching Android export templates and configure the Android SDK in Editor Settings, then export using the Android preset.
+They share one GitHub repository and one CI workflow, but each has its own `project.godot`, main scene, scripts, Android package ID, export preset and APK.
 
-The GitHub Actions workflow creates an APK artifact on pushes to main and manual runs. This is an early playable foundation, not a finished commercial-scale GTA game.
+## Android builds
+
+GitHub Actions builds and uploads two independent artifacts:
+
+- `OpenCity-Android-APK`
+- `ArenaStrike-Android-APK`
+
+Open the latest successful workflow run under Actions to download each APK separately.
+
+## Build locally
+
+Use Godot 4.3 and the Android export templates. Open `open_city/project.godot` or `arena_strike/project.godot` as two different projects.
