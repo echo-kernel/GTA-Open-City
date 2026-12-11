@@ -74,7 +74,8 @@ func _run() -> void:
 	var survival_game := arena.instantiate()
 	root.add_child(survival_game)
 	await process_frame
-	survival_game.set("enemies", [])
+	var survival_enemies: Array = survival_game.get("enemies")
+	survival_enemies.clear()
 	survival_game.call("_physics_process", 0.016)
 	if int(survival_game.get("wave")) != 2 or bool(survival_game.get("match_over")):
 		push_error("ARENA_SMOKE_FAILED: Survival did not advance to wave 2")
@@ -88,7 +89,8 @@ func _run() -> void:
 	var ffa_game := arena.instantiate()
 	root.add_child(ffa_game)
 	await process_frame
-	ffa_game.set("enemies", [])
+	var ffa_enemies: Array = ffa_game.get("enemies")
+	ffa_enemies.clear()
 	ffa_game.call("_physics_process", 0.016)
 	if not bool(ffa_game.get("match_over")):
 		push_error("ARENA_SMOKE_FAILED: Free For All did not finish after all opponents were eliminated")
