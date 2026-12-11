@@ -131,6 +131,7 @@ func _process(_delta: float) -> void:
 	if mission_index < mission_targets.size() and actor_position.distance_to(mission_targets[mission_index]) < 6.0:
 		mission_cash += 2500
 		wallet += 2500
+		save_progress()
 		mission_index += 1
 		if mission_index < mission_targets.size():
 			update_mission_marker()
@@ -172,7 +173,7 @@ func create_city_services() -> void:
 	add_shop("DINER", Vector3(-100, 0, 20), 100, "food")
 	add_shop("PETROL PUMP", fuel_station_position, 0, "fuel")
 	add_shop("CITY GYM", Vector3(60, 0, -60), 350, "gym")
-	add_shop("SEASIDE HOUSE", Vector3(-60, 0, -100), 25000, "property")
+	add_shop("SEASIDE HOUSE", Vector3(-60, 0, -100), 10000, "property")
 	create_fuel_pump_equipment()
 
 func create_fuel_pump_equipment() -> void:
@@ -457,6 +458,7 @@ func use_nearby_shop() -> void:
 			return
 		wallet -= fuel_cost
 		closest.set("fuel", 100.0)
+		save_progress()
 		message_label.text = "REFUELLED  •  $%d  •  TANK 100%%" % fuel_cost
 		return
 	if kind == "property":
@@ -495,6 +497,7 @@ func use_nearby_shop() -> void:
 		gym_training_level += 1
 		player.set("sprint_speed", minf(10.0, float(player.get("sprint_speed")) + 0.5))
 		save_progress()
+	save_progress()
 	message_label.text = "%s COMPLETE  •  CASH $%d  •  AMMO %d" % [nearby_shop["title"], wallet, inventory["ammo"]]
 	nearby_shop = {}
 
