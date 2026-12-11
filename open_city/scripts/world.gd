@@ -351,6 +351,7 @@ func add_road_surface(pos: Vector3, size: Vector2, rotation_y := 0.0) -> void:
 	var normal_path := "res://assets/road_normal.jpg"
 	if mat.shader != null:
 		mat.set_shader_parameter("asphalt_tint", Color(0.20, 0.21, 0.22, 1.0))
+		mat.set_shader_parameter("asphalt_uv_scale", Vector2(size.x / 7.5, size.y / 7.5))
 		if ResourceLoader.exists(asphalt_path):
 			mat.set_shader_parameter("asphalt_texture", load(asphalt_path))
 		if ResourceLoader.exists(normal_path):
@@ -440,8 +441,24 @@ func generate_city() -> void:
 		add_road_surface(Vector3(0, 0.025, lane_pos), Vector2(400, 13))
 		add_road_surface(Vector3(lane_pos, 0.025, 0), Vector2(400, 13), PI / 2.0)
 		for side in [-1, 1]:
-			add_box(self, Vector3(0, 0.02, lane_pos + side * 7.5), Vector3(400, 0.18, 1.0), concrete, true)
-			add_box(self, Vector3(lane_pos + side * 7.5, 0.02, 0), Vector3(1.0, 0.18, 400), concrete, true)
+			# Raised curb and a separate sidewalk strip create a readable street edge.
+			add_box(self, Vector3(0, 0.075, lane_pos + side * 7.25), Vector3(400, 0.15, 0.32), concrete, true)
+			add_box(self, Vector3(lane_pos + side * 7.25, 0.075, 0), Vector3(0.32, 0.15, 400), concrete, true)
+			var sidewalk_a := MeshInstance3D.new()
+			var sidewalk_mesh_a := PlaneMesh.new()
+			sidewalk_mesh_a.size = Vector2(400, 2.4)
+			sidewalk_mesh_a.material = concrete
+			sidewalk_a.mesh = sidewalk_mesh_a
+			sidewalk_a.position = Vector3(0, 0.018, lane_pos + side * 8.75)
+			add_child(sidewalk_a)
+			var sidewalk_b := MeshInstance3D.new()
+			var sidewalk_mesh_b := PlaneMesh.new()
+			sidewalk_mesh_b.size = Vector2(400, 2.4)
+			sidewalk_mesh_b.material = concrete
+			sidewalk_b.mesh = sidewalk_mesh_b
+			sidewalk_b.position = Vector3(lane_pos + side * 8.75, 0.018, 0)
+			sidewalk_b.rotation.y = PI / 2.0
+			add_child(sidewalk_b)
 		for dash in range(-12, 13):
 			var mark := MeshInstance3D.new()
 			var mark_mesh := BoxMesh.new()
