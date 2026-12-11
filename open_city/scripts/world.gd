@@ -975,7 +975,7 @@ func create_ambient_population() -> void:
 		for i in range(18):
 			var lane := float(i % 3)
 			var row := float(i / 3)
-			var start := Vector3(-17.0 + lane * 12.0, 0.25, 11.0 + row * 3.0)
+			var start := Vector3(-17.0 + lane * 12.0, 0.0, 11.0 + row * 3.0)
 			var route := PackedVector3Array([
 				start,
 				start + Vector3(7.0, 0.0, 0.0),
