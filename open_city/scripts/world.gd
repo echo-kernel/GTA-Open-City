@@ -395,7 +395,16 @@ func generate_city() -> void:
 			for n in range(2):
 				if building_scenes.is_empty():
 					continue
-				var variant := rng.randi_range(0, building_scenes.size() - 1)
+				var district_variants: Array[int]
+				if abs(x) <= 1 and abs(z) <= 1:
+					district_variants = [0, 1, 1, 7]
+				elif x < -1:
+					district_variants = [2, 5, 5, 2]
+				elif z > 1:
+					district_variants = [3, 6, 6, 8]
+				else:
+					district_variants = [0, 4, 7, 8]
+				var variant: int = district_variants[rng.randi_range(0, district_variants.size() - 1)]
 				var model_scene := building_scenes[variant]
 				var scale_factor := 1.0
 				match variant:
