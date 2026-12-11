@@ -1062,6 +1062,14 @@ func _draw_fighter(p: Vector2, direction: float, tint: Color, hp: int, flashing 
 	draw_line(weapon_grip + gun_perp * 3.0, weapon_grip - local_aim * 4.0 - gun_perp * 5.0, metal, 5.0, true)
 	draw_line(weapon_grip - local_aim * 2.0, weapon_grip - local_aim * 7.0 - gun_perp * 7.0, outline, 3.0, true)
 	draw_circle(barrel_end, 2.0, Color(0.42, 0.48, 0.50))
+	# Animated detachable magazine: lower during the first half of reload,
+	# then return to the receiver before the reload timer completes.
+	if reload_pose and weapon_index != 5:
+		var reload_phase := fposmod(float(frame) * 0.08, 1.0)
+		var mag_drop := 5.0 + sin(reload_phase * PI) * 9.0
+		var mag_center := weapon_grip - local_aim * 1.0 + gun_perp * 8.0 + Vector2(0, mag_drop)
+		draw_rounded_rect(Rect2(mag_center.x - 3.0, mag_center.y - 5.0, 6.0, 12.0), 2.0, Color(0.035, 0.045, 0.05))
+		draw_line(mag_center + Vector2(-1.0, -3.0), mag_center + Vector2(1.0, -3.0), Color(0.42, 0.48, 0.50), 1.0)
 	# Classic dual-wield silhouette: a compact off-hand pistol appears for
 	# the loadout that fires from both hands.
 	if dual_wield and weapon_index < 4:
