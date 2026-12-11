@@ -150,12 +150,14 @@ func _build_ui() -> void:
 	bars.add_child(fuel_bar)
 	left_stick = _make_stick("MOVE", Vector2(0.02, 0.62), Vector2(0.30, 0.98), layer, false)
 	right_stick = _make_stick("AIM / FIRE", Vector2(0.70, 0.62), Vector2(0.98, 0.98), layer, true)
-	var actions := HBoxContainer.new()
-	actions.anchor_left = 0.39
-	actions.anchor_top = 0.82
-	actions.anchor_right = 0.67
-	actions.anchor_bottom = 0.98
-	actions.add_theme_constant_override("separation", 8)
+	var actions := GridContainer.new()
+	actions.columns = 3
+	actions.anchor_left = 0.60
+	actions.anchor_top = 0.76
+	actions.anchor_right = 0.98
+	actions.anchor_bottom = 0.99
+	actions.add_theme_constant_override("h_separation", 6)
+	actions.add_theme_constant_override("v_separation", 6)
 	layer.add_child(actions)
 	_add_hold_button(actions, "JUMP", _jump_button)
 	_add_hold_button(actions, "JETPACK", func(v: bool): jet_held = v)
@@ -214,10 +216,10 @@ func _update_stick(pad: Control, p: Vector2, is_aim: bool) -> void:
 	if v.length() > 1.0:
 		v = v.normalized()
 	if is_aim:
-		if v.length() > 0.16:
+		aim_active = v.length() > 0.16
+		fire_held = aim_active
+		if aim_active:
 			aim_vector = v.normalized()
-			aim_active = true
-			fire_held = true
 	else:
 		move_axis = v.x
 		if absf(move_axis) > 0.12:
@@ -227,7 +229,7 @@ func _update_stick(pad: Control, p: Vector2, is_aim: bool) -> void:
 func _add_hold_button(parent: Control, caption: String, callback: Callable) -> void:
 	var button := Button.new()
 	button.text = caption
-	button.custom_minimum_size = Vector2(76, 54)
+	button.custom_minimum_size = Vector2(68, 46)
 	button.focus_mode = Control.FOCUS_NONE
 	button.button_down.connect(func(): callback.call(true))
 	button.button_up.connect(func(): callback.call(false))
