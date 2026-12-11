@@ -53,7 +53,7 @@ func _run_gameplay_checks() -> void:
 				push_error("GAMEPLAY_SMOKE_FAILED: floating building %s has base y=%f" % [child.name, bounds.position.y])
 				quit(1)
 				return
-	if building_count < 10:
+	if building_count < 100:
 		push_error("GAMEPLAY_SMOKE_FAILED: too few city buildings spawned")
 		quit(1)
 		return
