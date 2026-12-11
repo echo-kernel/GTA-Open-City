@@ -10,6 +10,10 @@ func _run() -> void:
 		push_error("ARENA_SMOKE_FAILED: lobby or match scene missing")
 		quit(1)
 		return
+	var session_script := load("res://scripts/arena_session.gd") as Script
+	var session := session_script.new()
+	session.name = "ArenaSession"
+	root.add_child(session)
 	var lobby_node := lobby.instantiate()
 	root.add_child(lobby_node)
 	await process_frame
@@ -20,7 +24,7 @@ func _run() -> void:
 		quit(1)
 		return
 	lobby_node.queue_free()
-	ArenaSession.selected_mode = "Team Battle"
+	session.set("selected_mode", "Team Battle")
 	var game := arena.instantiate()
 	root.add_child(game)
 	await process_frame
