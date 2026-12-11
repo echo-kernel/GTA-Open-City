@@ -110,7 +110,12 @@ jobs:
           echo "APK_ZIP_CHECK_EXIT=$zip_status"
           if [ "$zip_status" -ne 0 ]; then exit "$zip_status"; fi
 
-          apksigner verify --verbose "$GITHUB_WORKSPACE/build/ArenaStrike.apk"
+          APKSIGNER="$(find "${ANDROID_HOME:-/usr/lib/android-sdk}" -type f -name apksigner 2>/dev/null | sort -V | tail -n 1)"
+          if [ -z "$APKSIGNER" ]; then
+            echo "::error::Android SDK apksigner was not found."
+            exit 1
+          fi
+          "$APKSIGNER" verify --verbose "$GITHUB_WORKSPACE/build/ArenaStrike.apk"
           signature_status=$?
           echo "APK_SIGNATURE_CHECK_EXIT=$signature_status"
           if [ "$signature_status" -ne 0 ]; then exit "$signature_status"; fi
