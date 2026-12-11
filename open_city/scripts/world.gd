@@ -54,12 +54,22 @@ var wanted_decay := 0.0
 var shop_locations: Array[Dictionary] = []
 var nearby_shop: Dictionary = {}
 var inventory := {"ammo": 0, "food": 0, "clothing": 0, "repair_kits": 0}
+var house_owned := false
+var inside_house := false
+var house_return_position := Vector3.ZERO
+var gym_training_level := 0
+var fuel_station_position := Vector3(100, 0, 60)
+var house_interior: Node3D
 
 func _ready() -> void:
 	load_game_assets()
 	create_environment()
 	generate_city()
 	create_city_services()
+	create_village()
+	create_helipad()
+	create_house_interior()
+	load_progress()
 	create_street_lights()
 	create_player()
 	create_car()
@@ -108,7 +118,9 @@ func _process(_delta: float) -> void:
 					nearest_vehicle = vehicle
 		nearby_car = nearest_vehicle != null
 	if Input.is_action_just_pressed("interact"):
-		if nearby_shop.size() > 0:
+		if inside_house:
+			exit_house()
+		elif nearby_shop.size() > 0:
 			use_nearby_shop()
 		elif not driving and nearest_vehicle != null:
 			if nearest_vehicle != car:
@@ -128,6 +140,8 @@ func _process(_delta: float) -> void:
 		message_label.text = "TAP INTERACT  •  %s  •  $%d  •  WALLET $%d" % [nearby_shop["title"], nearby_shop["price"], wallet]
 	elif mission_index >= mission_targets.size():
 		message_label.text = "DELIVERY COMPLETE  •  CASH  $%d  •  WALLET $%d" % [mission_cash, wallet]
+	elif inside_house:
+		message_label.text = "HOME INTERIOR  •  TAP INTERACT TO EXIT  •  WALLET $%d" % wallet
 	elif driving:
 		var distance := roundi(actor_position.distance_to(mission_targets[mission_index]))
 		message_label.text = "DELIVERY RUN  •  CHECKPOINT %d/3  •  %dm  •  $%d" % [mission_index + 1, distance, mission_cash]
@@ -139,6 +153,8 @@ func _process(_delta: float) -> void:
 		message_label.text = "DELIVERY MISSION  •  GET IN THE CAR  •  %dm" % distance
 
 	message_label.text += "  •  WANTED %d  •  $%d  •  HP %d/%d" % [wanted_level, wallet, roundi(player.get("health")), roundi(player.get("max_health"))]
+	if driving and active_vehicle.get("fuel") != null:
+		message_label.text += "  •  FUEL %d%%" % roundi(active_vehicle.get("fuel"))
 
 func create_city_services() -> void:
 	shop_locations.clear()
@@ -154,6 +170,175 @@ func create_city_services() -> void:
 	add_shop("SUPERMARKET", Vector3(20, 0, 60), 150, "food")
 	add_shop("AUTO GARAGE", Vector3(100, 0, 20), 400, "repair")
 	add_shop("DINER", Vector3(-100, 0, 20), 100, "food")
+	add_shop("PETROL PUMP", fuel_station_position, 0, "fuel")
+	add_shop("CITY GYM", Vector3(60, 0, -60), 350, "gym")
+	add_shop("SEASIDE HOUSE", Vector3(-60, 0, -100), 25000, "property")
+	create_fuel_pump_equipment()
+
+func create_fuel_pump_equipment() -> void:
+	for i in range(2):
+		var pump := StaticBody3D.new()
+		pump.name = "FuelDispenser_%d" % i
+		pump.position = fuel_station_position + Vector3(-3.0 + float(i) * 6.0, 0.0, 5.0)
+		add_child(pump)
+		var base := MeshInstance3D.new()
+		var base_mesh := BoxMesh.new()
+		base_mesh.size = Vector3(1.25, 1.8, 0.9)
+		base_mesh.material = make_material(Color(0.86, 0.88, 0.84), 0.42)
+		base.position.y = 0.9
+		pump.add_child(base)
+		var screen := MeshInstance3D.new()
+		var screen_mesh := BoxMesh.new()
+		screen_mesh.size = Vector3(0.72, 0.38, 0.04)
+		screen_mesh.material = make_material(Color(0.025, 0.12, 0.14), 0.25)
+		screen.position = Vector3(0, 1.35, -0.47)
+		pump.add_child(screen)
+		var collision := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = Vector3(1.25, 1.8, 0.9)
+		collision.shape = shape
+		collision.position.y = 0.9
+		pump.add_child(collision)
+
+func create_village() -> void:
+	var village_sign := Label3D.new()
+	village_sign.text = "COASTAL VILLAGE"
+	village_sign.font_size = 38
+	village_sign.outline_size = 9
+	village_sign.position = Vector3(-165, 4, -20)
+	village_sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	add_child(village_sign)
+	for i in range(6):
+		var x := -155.0 + float(i % 3) * 12.0
+		var z := -5.0 + float(i / 3) * 15.0
+		var home := StaticBody3D.new()
+		home.name = "VillageHome_%d" % i
+		home.position = Vector3(x, 0, z)
+		add_child(home)
+		var tint := [Color(0.72, 0.48, 0.30), Color(0.76, 0.68, 0.48), Color(0.52, 0.61, 0.48)][i % 3]
+		var shell := MeshInstance3D.new()
+		var shell_mesh := BoxMesh.new()
+		shell_mesh.size = Vector3(8, 4.2, 7)
+		shell_mesh.material = make_material(tint, 0.88)
+		shell.position.y = 2.1
+		home.add_child(shell)
+		var roof := MeshInstance3D.new()
+		var roof_mesh := PrismMesh.new()
+		roof_mesh.size = Vector3(9, 2.4, 8)
+		roof_mesh.material = make_material(Color(0.30, 0.20, 0.16), 0.95)
+		roof.position.y = 5.0
+		home.add_child(roof)
+		var collision := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = Vector3(8, 4.2, 7)
+		collision.shape = shape
+		collision.position.y = 2.1
+		home.add_child(collision)
+
+func create_helipad() -> void:
+	var pad := StaticBody3D.new()
+	pad.name = "MilitaryHelipad"
+	pad.position = Vector3(-110, 0.12, 112)
+	add_child(pad)
+	var disk := MeshInstance3D.new()
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = 9.0
+	mesh.bottom_radius = 9.0
+	mesh.height = 0.24
+	mesh.material = make_material(Color(0.20, 0.23, 0.24), 0.82)
+	disk.mesh = mesh
+	pad.add_child(disk)
+	var marking := Label3D.new()
+	marking.text = "H"
+	marking.font_size = 120
+	marking.modulate = Color(0.94, 0.96, 0.90)
+	marking.position.y = 0.2
+	pad.add_child(marking)
+	var collision := CollisionShape3D.new()
+	var shape := CylinderShape3D.new()
+	shape.radius = 9.0
+	shape.height = 0.3
+	collision.shape = shape
+	pad.add_child(collision)
+
+func create_house_interior() -> void:
+	house_interior = Node3D.new()
+	house_interior.name = "OwnedHouseInterior"
+	house_interior.position = Vector3(520, 0, 520)
+	add_child(house_interior)
+	var floor_body := StaticBody3D.new()
+	house_interior.add_child(floor_body)
+	var floor_mesh := MeshInstance3D.new()
+	var floor_box := BoxMesh.new()
+	floor_box.size = Vector3(12, 0.3, 10)
+	floor_box.material = make_material(Color(0.42, 0.31, 0.22), 0.78)
+	floor_mesh.mesh = floor_box
+	floor_mesh.position.y = -0.15
+	floor_body.add_child(floor_mesh)
+	var floor_collision := CollisionShape3D.new()
+	var floor_shape := BoxShape3D.new()
+	floor_shape.size = Vector3(12, 0.3, 10)
+	floor_collision.shape = floor_shape
+	floor_collision.position.y = -0.15
+	floor_body.add_child(floor_collision)
+	for wall_data in [[Vector3(0, 2, -5), Vector3(12, 4, 0.3)], [Vector3(-6, 2, 0), Vector3(0.3, 4, 10)], [Vector3(6, 2, 0), Vector3(0.3, 4, 10)], [Vector3(0, 2, 5), Vector3(12, 4, 0.3)]]:
+		var wall := StaticBody3D.new()
+		house_interior.add_child(wall)
+		var wall_mesh := MeshInstance3D.new()
+		var wall_box := BoxMesh.new()
+		wall_box.size = wall_data[1]
+		wall_box.material = make_material(Color(0.82, 0.78, 0.68), 0.92)
+		wall_mesh.mesh = wall_box
+		wall_mesh.position = wall_data[0]
+		wall.add_child(wall_mesh)
+		var wall_collision := CollisionShape3D.new()
+		var wall_shape := BoxShape3D.new()
+		wall_shape.size = wall_data[1]
+		wall_collision.shape = wall_shape
+		wall_collision.position = wall_data[0]
+		wall.add_child(wall_collision)
+	var bed := MeshInstance3D.new()
+	var bed_mesh := BoxMesh.new()
+	bed_mesh.size = Vector3(2.6, 0.55, 1.5)
+	bed_mesh.material = make_material(Color(0.30, 0.38, 0.52), 0.9)
+	bed.mesh = bed_mesh
+	bed.position = Vector3(-3.2, 0.3, -2.8)
+	house_interior.add_child(bed)
+	house_interior.visible = false
+
+func enter_house() -> void:
+	if not house_owned or inside_house or player == null:
+		return
+	house_return_position = player.global_position
+	inside_house = true
+	player.global_position = house_interior.global_position + Vector3(0, 0.2, 0)
+	player.velocity = Vector3.ZERO
+	house_interior.visible = true
+
+func exit_house() -> void:
+	if not inside_house or player == null:
+		return
+	inside_house = false
+	player.global_position = house_return_position
+	player.velocity = Vector3.ZERO
+	house_interior.visible = false
+
+func save_progress() -> void:
+	var save := ConfigFile.new()
+	save.set_value("property", "house_owned", house_owned)
+	save.set_value("player", "wallet", wallet)
+	save.set_value("player", "gym_training_level", gym_training_level)
+	save.save("user://open_city_save.cfg")
+
+func load_progress() -> void:
+	var save := ConfigFile.new()
+	if save.load("user://open_city_save.cfg") != OK:
+		return
+	house_owned = bool(save.get_value("property", "house_owned", false))
+	wallet = int(save.get_value("player", "wallet", wallet))
+	gym_training_level = int(save.get_value("player", "gym_training_level", 0))
+	if player != null:
+		player.set("sprint_speed", minf(10.0, 7.2 + float(gym_training_level) * 0.5))
 
 func attach_architecture(parent: Node3D, variant: int, target_size: Vector3, fallback_tint: Color) -> AABB:
 	if variant >= 0 and variant < building_scenes.size():
@@ -232,6 +417,8 @@ func add_shop(title: String, location: Vector3, price: int, kind: String) -> voi
 
 func update_city_interactions(delta: float) -> void:
 	nearby_shop = {}
+	if inside_house:
+		return
 	if wanted_level > 0:
 		wanted_decay += delta
 		if wanted_decay >= 35.0:
@@ -247,11 +434,46 @@ func update_city_interactions(delta: float) -> void:
 			nearby_shop = shop
 
 func use_nearby_shop() -> void:
+	var kind: String = nearby_shop["kind"]
+	if kind == "fuel":
+		var closest: Node3D = null
+		var closest_distance := 16.0
+		for vehicle in driveable_vehicles:
+			if is_instance_valid(vehicle):
+				var d := vehicle.global_position.distance_to(fuel_station_position)
+				if d < closest_distance:
+					closest_distance = d
+					closest = vehicle
+		if closest == null:
+			message_label.text = "BRING A VEHICLE TO THE PUMP"
+			return
+		var current_fuel := float(closest.get("fuel")) if closest.get("fuel") != null else 100.0
+		var fuel_cost := ceili((100.0 - current_fuel) * 2.0)
+		if fuel_cost <= 0:
+			message_label.text = "TANK ALREADY FULL"
+			return
+		if wallet < fuel_cost:
+			message_label.text = "NOT ENOUGH CASH FOR FUEL  •  NEED $%d" % fuel_cost
+			return
+		wallet -= fuel_cost
+		closest.set("fuel", 100.0)
+		message_label.text = "REFUELLED  •  $%d  •  TANK 100%%" % fuel_cost
+		return
+	if kind == "property":
+		if not house_owned:
+			var home_cost: int = nearby_shop["price"]
+			if wallet < home_cost:
+				message_label.text = "HOUSE COSTS $%d  •  EARN MORE CASH" % home_cost
+				return
+			wallet -= home_cost
+			house_owned = true
+			save_progress()
+		enter_house()
+		return
 	var price: int = nearby_shop["price"]
 	if wallet < price:
 		message_label.text = "NOT ENOUGH CASH  •  NEED $%d" % price
 		return
-	var kind: String = nearby_shop["kind"]
 	if kind == "health":
 		wallet -= price
 		player.set("health", player.get("max_health"))
@@ -268,7 +490,12 @@ func use_nearby_shop() -> void:
 	elif kind == "ammo":
 		wallet -= price
 		inventory["ammo"] += 12
-	message_label.text = "%s BOUGHT  •  CASH $%d  •  AMMO %d" % [nearby_shop["title"], wallet, inventory["ammo"]]
+	elif kind == "gym":
+		wallet -= price
+		gym_training_level += 1
+		player.set("sprint_speed", minf(10.0, float(player.get("sprint_speed")) + 0.5))
+		save_progress()
+	message_label.text = "%s COMPLETE  •  CASH $%d  •  AMMO %d" % [nearby_shop["title"], wallet, inventory["ammo"]]
 	nearby_shop = {}
 
 func create_environment() -> void:
