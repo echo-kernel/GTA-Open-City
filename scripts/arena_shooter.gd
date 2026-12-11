@@ -34,6 +34,13 @@ var fuel_bar: ProgressBar
 var left_stick: Control
 var right_stick: Control
 var match_over := false
+var weapon_index := 1
+const WEAPONS := [
+	{"name": "PISTOL", "damage": 20, "cooldown": 0.28, "speed": 950.0, "pellets": 1},
+	{"name": "RIFLE", "damage": 25, "cooldown": 0.13, "speed": 1050.0, "pellets": 1},
+	{"name": "SHOTGUN", "damage": 14, "cooldown": 0.52, "speed": 850.0, "pellets": 5}
+]
+var weapon_label: Label
 
 func _ready() -> void:
 	get_viewport().size_changed.connect(_layout_changed)
@@ -44,14 +51,16 @@ func _ready() -> void:
 	queue_redraw()
 
 func _build_arena() -> void:
-	platforms = [
-		Rect2(0, FLOOR_Y, ARENA_WIDTH, 100),
-		Rect2(280, 485, 300, 22),
-		Rect2(760, 390, 330, 22),
-		Rect2(1260, 480, 320, 22),
-		Rect2(1740, 365, 280, 22),
-		Rect2(940, 545, 210, 18)
-	]
+	var map_name: String = ArenaSession.selected_map
+	match map_name:
+		"Desert Fort":
+			platforms = [Rect2(0, FLOOR_Y, ARENA_WIDTH, 100), Rect2(180, 500, 360, 22), Rect2(620, 405, 280, 22), Rect2(1030, 500, 420, 22), Rect2(1510, 390, 300, 22), Rect2(1880, 505, 220, 22)]
+		"Jungle Ruins":
+			platforms = [Rect2(0, FLOOR_Y, ARENA_WIDTH, 100), Rect2(220, 455, 260, 22), Rect2(520, 350, 360, 22), Rect2(940, 465, 260, 22), Rect2(1260, 330, 360, 22), Rect2(1690, 455, 300, 22)]
+		"Ice Station":
+			platforms = [Rect2(0, FLOOR_Y, ARENA_WIDTH, 100), Rect2(160, 480, 320, 22), Rect2(600, 370, 280, 22), Rect2(980, 475, 360, 22), Rect2(1450, 355, 300, 22), Rect2(1810, 475, 260, 22)]
+		_:
+			platforms = [Rect2(0, FLOOR_Y, ARENA_WIDTH, 100), Rect2(280, 485, 300, 22), Rect2(760, 390, 330, 22), Rect2(1260, 480, 320, 22), Rect2(1740, 365, 280, 22), Rect2(940, 545, 210, 18)]
 
 func _build_ui() -> void:
 	var layer := CanvasLayer.new()
@@ -64,7 +73,7 @@ func _build_ui() -> void:
 	top.add_theme_constant_override("separation", 12)
 	layer.add_child(top)
 	status_label = Label.new()
-	status_label.text = "ARENA • WAVE 1 • SCORE 0"
+	status_label.text = "%s • %s" % [ArenaSession.selected_mode.to_upper(), ArenaSession.selected_map.to_upper()]
 	status_label.add_theme_font_size_override("font_size", 22)
 	status_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(status_label)
@@ -73,6 +82,10 @@ func _build_ui() -> void:
 	back.custom_minimum_size = Vector2(150, 48)
 	back.pressed.connect(func(): get_tree().change_scene_to_file("res://GameLauncher.tscn"))
 	top.add_child(back)
+	weapon_label = Label.new()
+	weapon_label.text = "RIFLE"
+	weapon_label.add_theme_font_size_override("font_size", 16)
+	top.add_child(weapon_label)
 	var bars := HBoxContainer.new()
 	bars.anchor_left = 0.02
 	bars.anchor_top = 0.13
@@ -108,6 +121,7 @@ func _build_ui() -> void:
 	_add_hold_button(actions, "JETPACK", func(v: bool): jet_held = v)
 	_add_hold_button(actions, "GRENADE", _grenade_button)
 	_add_hold_button(actions, "MELEE", _melee_button)
+	_add_hold_button(actions, "SWITCH", _switch_weapon_button)
 
 func _make_stick(title: String, a: Vector2, b: Vector2, layer: CanvasLayer, is_aim: bool) -> Control:
 	var pad := Control.new()
@@ -184,6 +198,10 @@ func _layout_changed() -> void:
 func _spawn_wave() -> void:
 	enemies.clear()
 	var count := mini(3 + wave, 10)
+	if ArenaSession.selected_mode == "Free For All":
+		count = 5
+	elif ArenaSession.selected_mode == "Team Battle":
+		count = 6
 	for i in range(count):
 		enemies.append({"pos": Vector2(700 + i * 145, FLOOR_Y - 44), "vel": Vector2.ZERO, "hp": 60 + wave * 5, "cool": randf_range(0.4, 1.4), "facing": -1.0})
 
@@ -211,7 +229,7 @@ func _physics_process(delta: float) -> void:
 	if fire_held or Input.is_action_pressed("ui_select"):
 		if fire_cooldown <= 0.0:
 			_fire_bullet(player_pos + Vector2(0, -24), aim_vector if aim_active else Vector2(facing, 0))
-			fire_cooldown = 0.13
+			fire_cooldown = float(WEAPONS[weapon_index].cooldown)
 	_update_enemies(delta)
 	_update_projectiles(delta)
 	_update_grenades(delta)
@@ -219,12 +237,15 @@ func _physics_process(delta: float) -> void:
 	if enemies.is_empty():
 		wave += 1
 		_spawn_wave()
-	if player_health <= 0:
+	if player_health <= 0 and not match_over:
 		match_over = true
-		status_label.text = "YOU WERE ELIMINATED • SCORE %d • TAP BACK TO CITY" % score
-	health_bar.value = player_health
-	fuel_bar.value = jet_fuel
-	status_label.text = "ARENA • WAVE %d • SCORE %d • GRENADES %d" % [wave, score, grenade_count]
+		health_bar.value = player_health
+		fuel_bar.value = jet_fuel
+		status_label.text = "ELIMINATED • SCORE %d • BACK TO LOBBY" % score
+	else:
+		health_bar.value = player_health
+		fuel_bar.value = jet_fuel
+		status_label.text = "%s • WAVE %d • SCORE %d • GRENADES %d" % [ArenaSession.selected_mode.to_upper(), wave, score, grenade_count]
 	queue_redraw()
 
 func _on_ground() -> bool:
@@ -282,7 +303,13 @@ func _update_enemies(delta: float) -> void:
 func _fire_bullet(origin: Vector2, direction: Vector2) -> void:
 	if direction.length() < 0.1:
 		direction = Vector2(facing, 0)
-	bullets.append({"pos": origin, "vel": direction.normalized() * BULLET_SPEED, "enemy": false, "life": 1.5})
+	var weapon: Dictionary = WEAPONS[weapon_index]
+	var base_angle := direction.normalized().angle()
+	var pellets: int = int(weapon.pellets)
+	for i in range(pellets):
+		var spread := (float(i) - float(pellets - 1) * 0.5) * 0.105
+		var shot_dir := Vector2.RIGHT.rotated(base_angle + spread)
+		bullets.append({"pos": origin, "vel": shot_dir * float(weapon.speed), "enemy": false, "life": 1.5, "damage": int(weapon.damage)})
 
 func _update_projectiles(delta: float) -> void:
 	for i in range(bullets.size() - 1, -1, -1):
@@ -292,7 +319,7 @@ func _update_projectiles(delta: float) -> void:
 		if not b.enemy:
 			for j in range(enemies.size() - 1, -1, -1):
 				if b.pos.distance_to(enemies[j].pos + Vector2(0, -15)) < 38:
-					enemies[j].hp -= 25
+					enemies[j].hp -= int(b.get("damage", 25))
 					b.life = 0
 					if enemies[j].hp <= 0:
 						enemies.remove_at(j)
@@ -306,6 +333,11 @@ func _update_projectiles(delta: float) -> void:
 			bullets.remove_at(i)
 		else:
 			bullets[i] = b
+
+func _switch_weapon_button(pressed: bool) -> void:
+	if pressed:
+		weapon_index = (weapon_index + 1) % WEAPONS.size()
+		weapon_label.text = str(WEAPONS[weapon_index].name)
 
 func _jump_button(pressed: bool) -> void:
 	if pressed and _on_ground():
@@ -361,9 +393,17 @@ func _draw() -> void:
 	for i in range(18):
 		var x := camera_x + float(i) * 150.0 + 20
 		draw_circle(Vector2(x, 125 + sin(float(i) * 1.7) * 30), 42 + float(i % 3) * 12, Color(0.09, 0.15, 0.23, 0.8))
+	var map_tint := Color(0.20, 0.25, 0.29)
+	match ArenaSession.selected_map:
+		"Desert Fort": map_tint = Color(0.42, 0.31, 0.20)
+		"Jungle Ruins": map_tint = Color(0.16, 0.30, 0.20)
+		"Ice Station": map_tint = Color(0.27, 0.39, 0.48)
 	for platform in platforms:
-		draw_rect(platform, Color(0.22, 0.28, 0.34))
-		draw_rect(Rect2(platform.position, Vector2(platform.size.x, 7)), Color(0.2, 0.78, 0.76))
+		draw_rect(platform, Color(0.035, 0.045, 0.055, 0.55), true)
+		draw_rect(Rect2(platform.position + Vector2(0, 3), platform.size), map_tint)
+		draw_rect(Rect2(platform.position, Vector2(platform.size.x, 7)), Color(0.36, 0.78, 0.76))
+		for seam in range(int(platform.size.x / 90.0)):
+			draw_line(platform.position + Vector2(seam * 90.0 + 8, 9), platform.position + Vector2(seam * 90.0 + 8, platform.size.y - 2), Color(0.08, 0.12, 0.15, 0.45), 2)
 	for e in enemies:
 		_draw_fighter(e.pos, float(e.facing), Color(0.88, 0.28, 0.24), int(e.hp))
 	_draw_fighter(player_pos, facing, Color(0.18, 0.68, 0.95), player_health, invulnerability > 0)
@@ -386,4 +426,4 @@ func _draw_fighter(p: Vector2, direction: float, tint: Color, hp: int, flashing 
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
-		get_tree().change_scene_to_file("res://Main.tscn")
+		get_tree().change_scene_to_file("res://ArenaLobby.tscn")
