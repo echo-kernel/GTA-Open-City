@@ -753,38 +753,56 @@ func _draw() -> void:
 	draw_rect(Rect2(camera_x, 0, view.x, 260), sky_tint)
 	draw_rect(Rect2(camera_x, 260, view.x, 170), sky_tint.darkened(0.28))
 	draw_set_transform(Vector2(-camera_x, 0))
-	for i in range(25):
-		var x := camera_x + float(i) * 112.0 - 40.0
-		var height := 90.0 + absf(sin(float(i) * 2.13)) * 150.0
-		var skyline := Rect2(x, 430.0 - height, 78.0, height)
-		var building_tint := Color(0.045, 0.075, 0.105, 0.9)
+	# Layered parallax scenery: silhouettes are anchored in world space and
+	# deliberately vary by arena instead of repeating generic skyline blocks.
+	var segment_start := int(camera_x / 260.0) - 1
+	for i in range(segment_start, segment_start + int(view.x / 260.0) + 4):
+		var x := float(i) * 260.0
+		var ridge_height := 95.0 + absf(sin(float(i) * 1.71)) * 115.0
+		var ridge_color := Color(0.045, 0.085, 0.12, 0.9)
 		if map_name == "Desert Fort":
-			building_tint = Color(0.24, 0.16, 0.11, 0.92)
+			ridge_color = Color(0.31, 0.20, 0.13, 0.88)
 		elif map_name == "Jungle Ruins":
-			building_tint = Color(0.055, 0.12, 0.075, 0.92)
+			ridge_color = Color(0.035, 0.105, 0.065, 0.92)
 		elif map_name == "Ice Station":
-			building_tint = Color(0.12, 0.22, 0.30, 0.92)
-		draw_rect(skyline, building_tint)
-		for window_y in range(3, int(height / 24.0)):
-			for window_x in range(2, 6):
-				var window_color := Color(0.86, 0.68, 0.36, 0.32) if (i + window_y + window_x) % 4 == 0 else Color(0.42, 0.67, 0.76, 0.20)
-				draw_rect(Rect2(x + float(window_x) * 12.0, 430.0 - height + float(window_y) * 24.0, 5, 9), window_color)
-	for i in range(18):
-		var x := camera_x + float(i) * 150.0 + 20
-		draw_circle(Vector2(x, 125 + sin(float(i) * 1.7) * 30), 42 + float(i % 3) * 12, Color(0.09, 0.15, 0.23, 0.8))
-		if str(get_node("/root/ArenaSession").get("selected_map")) == "Desert Fort":
-			draw_rect(Rect2(x-35, 285, 70, 240), Color(0.29,0.22,0.17,0.7))
-			draw_rect(Rect2(x-48, 270, 96, 18), Color(0.44,0.33,0.24,0.8))
-		elif str(get_node("/root/ArenaSession").get("selected_map")) == "Jungle Ruins":
-			draw_rect(Rect2(x-8, 280, 16, 245), Color(0.18,0.25,0.17,0.75))
-			draw_circle(Vector2(x,270), 48, Color(0.12,0.28,0.17,0.75))
-			draw_circle(Vector2(x-28,290), 32, Color(0.15,0.34,0.18,0.75))
-		elif str(get_node("/root/ArenaSession").get("selected_map")) == "Ice Station":
-			draw_rect(Rect2(x-42, 300, 84, 225), Color(0.31,0.43,0.52,0.7))
-			draw_line(Vector2(x-42,300),Vector2(x+42,300),Color(0.55,0.76,0.86,0.8),5)
+			ridge_color = Color(0.18, 0.32, 0.42, 0.9)
+		draw_colored_polygon(PackedVector2Array([Vector2(x - 35, 430), Vector2(x + 75, 430 - ridge_height), Vector2(x + 190, 430), Vector2(x + 300, 430 - ridge_height * 0.62), Vector2(x + 390, 430)]), ridge_color)
+		if map_name == "Desert Fort":
+			# Distant sandstone watchtowers and crenellated walls.
+			draw_rect(Rect2(x + 35, 300, 62, 225), Color(0.39, 0.25, 0.16, 0.82))
+			draw_rect(Rect2(x + 25, 286, 82, 18), Color(0.58, 0.39, 0.25, 0.9))
+			for merlon in range(4):
+				draw_rect(Rect2(x + 28 + float(merlon) * 21, 275, 12, 18), Color(0.55, 0.36, 0.23, 0.9))
+		elif map_name == "Jungle Ruins":
+			# Broken temple columns, broad canopy crowns and hanging vines.
+			draw_rect(Rect2(x + 52, 300, 24, 225), Color(0.19, 0.25, 0.15, 0.88))
+			draw_rect(Rect2(x + 35, 292, 58, 13), Color(0.28, 0.34, 0.20, 0.92))
+			draw_circle(Vector2(x + 160, 285), 64, Color(0.08, 0.22, 0.11, 0.9))
+			draw_circle(Vector2(x + 205, 305), 48, Color(0.10, 0.27, 0.13, 0.9))
+			draw_line(Vector2(x + 170, 250), Vector2(x + 178, 355), Color(0.24, 0.34, 0.16, 0.8), 5)
+		elif map_name == "Ice Station":
+			# Angular ice peaks and distant industrial antenna structures.
+			draw_colored_polygon(PackedVector2Array([Vector2(x + 30, 430), Vector2(x + 95, 275), Vector2(x + 155, 430)]), Color(0.42, 0.60, 0.70, 0.82))
+			draw_colored_polygon(PackedVector2Array([Vector2(x + 95, 275), Vector2(x + 115, 340), Vector2(x + 82, 322)]), Color(0.76, 0.88, 0.92, 0.92))
+			draw_rect(Rect2(x + 190, 305, 48, 220), Color(0.20, 0.34, 0.43, 0.9))
+			draw_line(Vector2(x + 214, 260), Vector2(x + 214, 305), Color(0.62, 0.82, 0.90), 4)
 		else:
-			draw_rect(Rect2(x-30, 340, 60, 185), Color(0.13,0.2,0.25,0.65))
-			draw_rect(Rect2(x-40, 330, 80, 12), Color(0.2,0.35,0.42,0.7))
+			# Industrial skyline for the training arena.
+			var tower_h := 90.0 + absf(sin(float(i) * 2.13)) * 150.0
+			draw_rect(Rect2(x + 42, 430 - tower_h, 78, tower_h), Color(0.045, 0.075, 0.105, 0.9))
+			for window_y in range(3, int(tower_h / 24.0)):
+				for window_x in range(2, 6):
+					var window_color := Color(0.86, 0.68, 0.36, 0.32) if (i + window_y + window_x) % 4 == 0 else Color(0.42, 0.67, 0.76, 0.20)
+					draw_rect(Rect2(x + 42 + float(window_x) * 12.0, 430 - tower_h + float(window_y) * 24.0, 5, 9), window_color)
+	# Atmospheric cloud bands move more slowly than the playable world.
+	for cloud_index in range(8):
+		var cloud_x := camera_x * 0.34 + float(cloud_index) * 310.0 + 45.0
+		var cloud_y := 72.0 + sin(float(cloud_index) * 1.9) * 26.0
+		var cloud_color := Color(0.72, 0.78, 0.82, 0.10) if map_name != "Ice Station" else Color(0.86, 0.94, 1.0, 0.16)
+		draw_circle(Vector2(cloud_x, cloud_y), 34.0, cloud_color)
+		draw_circle(Vector2(cloud_x + 30.0, cloud_y + 4.0), 27.0, cloud_color)
+		draw_circle(Vector2(cloud_x - 28.0, cloud_y + 8.0), 22.0, cloud_color)
+	draw_set_transform(Vector2(-camera_x, 0))
 	var map_tint := Color(0.20, 0.25, 0.29)
 	match str(get_node("/root/ArenaSession").get("selected_map")):
 		"Desert Fort": map_tint = Color(0.42, 0.31, 0.20)
