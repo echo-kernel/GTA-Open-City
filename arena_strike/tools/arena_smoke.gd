@@ -67,5 +67,52 @@ func _run() -> void:
 		push_error("ARENA_SMOKE_FAILED: Plant the Bomb objective did not arm at the site")
 		quit(1)
 		return
-	print("ARENA_SMOKE_OK: lobby, Team Battle, platform collision, VIP Escort and Plant the Bomb initialize.")
+	# Survival should advance to the next wave instead of ending the match.
+	bomb_game.queue_free()
+	await process_frame
+	session.set("selected_mode", "Survival")
+	var survival_game := arena.instantiate()
+	root.add_child(survival_game)
+	await process_frame
+	survival_game.set("enemies", [])
+	survival_game.call("_physics_process", 0.016)
+	if int(survival_game.get("wave")) != 2 or bool(survival_game.get("match_over")):
+		push_error("ARENA_SMOKE_FAILED: Survival did not advance to wave 2")
+		quit(1)
+		return
+	survival_game.queue_free()
+	await process_frame
+
+	# Free For All should end cleanly when the round's opponents are eliminated.
+	session.set("selected_mode", "Free For All")
+	var ffa_game := arena.instantiate()
+	root.add_child(ffa_game)
+	await process_frame
+	ffa_game.set("enemies", [])
+	ffa_game.call("_physics_process", 0.016)
+	if not bool(ffa_game.get("match_over")):
+		push_error("ARENA_SMOKE_FAILED: Free For All did not finish after all opponents were eliminated")
+		quit(1)
+		return
+	ffa_game.queue_free()
+	await process_frame
+
+	# Capture the Flag requires three completed returns to the home base.
+	session.set("selected_mode", "Capture the Flag")
+	var ctf_game := arena.instantiate()
+	root.add_child(ctf_game)
+	await process_frame
+	for capture_index in range(3):
+		ctf_game.set("player_pos", ctf_game.get("flag_pos"))
+		ctf_game.call("_update_capture_flag")
+		ctf_game.set("player_pos", Vector2(115, 576))
+		ctf_game.call("_update_capture_flag")
+	if int(ctf_game.get("flag_captures")) != 3 or not bool(ctf_game.get("match_over")):
+		push_error("ARENA_SMOKE_FAILED: Capture the Flag did not finish at three captures")
+		quit(1)
+		return
+	ctf_game.queue_free()
+	await process_frame
+
+	print("ARENA_SMOKE_OK: lobby, platform collision, VIP Escort, bomb objective, Survival wave progression, Free For All round completion and three-flag victory.")
 	quit(0)
