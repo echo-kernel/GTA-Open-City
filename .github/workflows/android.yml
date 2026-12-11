@@ -64,8 +64,27 @@ jobs:
           cp /tmp/godot-templates/templates/android_debug.apk "$HOME/.local/share/godot/export_templates/4.3.stable/"
           cp /tmp/godot-templates/templates/android_release.apk "$HOME/.local/share/godot/export_templates/4.3.stable/"
 
+      - name: Install virtual display for gameplay capture
+        run: |
+          apt-get update
+          apt-get install -y xvfb libgl1-mesa-dri
+
       - name: Import Arena Strike Godot project
         run: godot --headless --path arena_strike --editor --import --quit
+
+      - name: Capture actual rendered gameplay screenshot
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: |
+          xvfb-run -a -s "-screen 0 1280x720x24" godot --path arena_strike --rendering-method gl_compatibility --script res://tools/capture_screenshot.gd
+
+      - name: Upload gameplay screenshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: ArenaStrike-Gameplay-Screenshot
+          path: build/ArenaStrike-Gameplay.png
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Run Arena Strike startup check
         run: godot --headless --path arena_strike --script res://tools/arena_smoke.gd
