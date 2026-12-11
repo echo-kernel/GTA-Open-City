@@ -332,9 +332,9 @@ func _physics_process(delta: float) -> void:
 			player_vel.y = move_toward(player_vel.y, -440.0, 1250.0 * delta)
 			jet_fuel = maxf(0.0, jet_fuel - 36.0 * delta)
 	else:
-		# Rocket fuel only recharges while grounded; no infinite mid-air hover loop.
-		if _on_ground():
-			jet_fuel = minf(100.0, jet_fuel + 24.0 * delta)
+		# Fuel recovers slowly in flight and faster on the ground, so releasing thrust matters.
+		var recharge_rate := 24.0 if _on_ground() else 8.0
+		jet_fuel = minf(100.0, jet_fuel + recharge_rate * delta)
 	if not _on_ground():
 		# Preserve a little horizontal momentum while airborne, with responsive air steering.
 		player_vel.x = move_toward(player_vel.x, axis * PLAYER_SPEED * 0.72, 520.0 * delta)
@@ -1022,7 +1022,16 @@ func _draw_fighter(p: Vector2, direction: float, tint: Color, hp: int, flashing 
 		weapon_grip += Vector2(-4.0, -8.0 + sin(float(frame) * 0.34) * 2.0)
 	elif firing_pose > 0.0:
 		weapon_grip -= local_aim * (firing_pose * 24.0)
-	var weapon_tip := weapon_grip + local_aim * 27.0
+	var weapon_length := 27.0
+	match weapon_index:
+		0: weapon_length = 17.0
+		1: weapon_length = 23.0
+		2: weapon_length = 29.0
+		3: weapon_length = 31.0
+		4: weapon_length = 43.0
+		5: weapon_length = 36.0
+		6: weapon_length = 30.0
+	var weapon_tip := weapon_grip + local_aim * weapon_length
 	draw_circle(shoulder, 6.0, outline)
 	draw_circle(shoulder, 4.3, c.lightened(0.12))
 	draw_line(shoulder, weapon_grip, outline, 8.0, true)
@@ -1041,8 +1050,14 @@ func _draw_fighter(p: Vector2, direction: float, tint: Color, hp: int, flashing 
 	# Rifle, stock, receiver and sight rotate toward the actual aim direction.
 	var stock := weapon_grip - local_aim * 13.0
 	var barrel_end := weapon_tip + local_aim * 13.0
-	draw_line(stock, barrel_end, outline, 8.0, true)
-	draw_line(stock + gun_perp, barrel_end, Color(0.12, 0.15, 0.17), 4.5, true)
+	var weapon_width := 8.0 if weapon_index == 5 else (6.0 if weapon_index == 4 else 7.0)
+	var weapon_finish := Color(0.18, 0.23, 0.26) if weapon_index != 6 else Color(0.22, 0.42, 0.52)
+	draw_line(stock, barrel_end, outline, weapon_width, true)
+	draw_line(stock + gun_perp, barrel_end, weapon_finish, weapon_width * 0.58, true)
+	if weapon_index == 5:
+		draw_rect(Rect2(weapon_grip.x - 4.0, weapon_grip.y - 5.0, 13.0, 10.0), Color(0.12, 0.15, 0.17))
+	elif weapon_index == 4:
+		draw_line(stock + gun_perp * 2.0, barrel_end - local_aim * 8.0 + gun_perp * 2.0, Color(0.42, 0.47, 0.49), 2.0)
 	draw_line(barrel_end - gun_perp * 2.0, barrel_end + gun_perp * 2.0, Color(0.07, 0.09, 0.10), 2.5, true)
 	draw_line(weapon_grip + gun_perp * 3.0, weapon_grip - local_aim * 4.0 - gun_perp * 5.0, metal, 5.0, true)
 	draw_line(weapon_grip - local_aim * 2.0, weapon_grip - local_aim * 7.0 - gun_perp * 7.0, outline, 3.0, true)
