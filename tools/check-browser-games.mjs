@@ -4,7 +4,7 @@ const files = ['web/arena/index.html', 'web/open-city/index.html'];
 for (const file of files) {
   const html = fs.readFileSync(file, 'utf8');
   if (!html.includes('<canvas') || !html.includes('</html>')) throw new Error(file + ': missing canvas or closing html');
-  const scripts = [...html.matchAll(/<script>([\\s\\S]*?)<\\/script>/gi)].map(m => m[1]);
+  const scripts = html.split('<script>').slice(1).map(part => part.split('</script>')[0]);
   if (!scripts.length) throw new Error(file + ': no inline game script found');
   for (const [i, script] of scripts.entries()) {
     const tmp = '/tmp/game-' + Buffer.from(file).toString('hex') + '-' + i + '.js';
