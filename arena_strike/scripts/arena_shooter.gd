@@ -901,3 +901,20 @@ func _draw_fighter(p: Vector2, direction: float, tint: Color, hp: int, flashing 
 	draw_line(Vector2(-10, -16), Vector2(-15, -7), c.darkened(0.12), 4.0, true)
 	# Helmet, brim, goggles and face.
 	draw_circle(Vector2(0, -34), 12.5, Color(0.58, 0.39, 0.28))
+	draw_arc(Vector2(0, -38), 13.0, PI, TAU, 24, outline, 5.0)
+	draw_colored_polygon(PackedVector2Array([Vector2(-12, -37), Vector2(-8, -47), Vector2(2, -50), Vector2(11, -44), Vector2(13, -36), Vector2(7, -32), Vector2(-8, -33)]), c.darkened(0.18))
+	draw_line(Vector2(-12, -36), Vector2(13, -36), outline, 4.0, true)
+	draw_rect(Rect2(-8, -39, 16, 5), Color(0.045, 0.075, 0.09))
+	draw_rect(Rect2(-6, -38, 6, 2), Color(0.28, 0.78, 0.88, 0.85))
+	draw_circle(Vector2(9, -30), 2.2, Color(0.72, 0.52, 0.38))
+	# Rifle silhouette and front sight; all parts stay inside the soldier transform.
+	draw_line(Vector2(16, -13), Vector2(29, -13), outline, 7.0, true)
+	draw_line(Vector2(18, -14), Vector2(35, -14), Color(0.12, 0.15, 0.17), 4.0, true)
+	draw_line(Vector2(31, -14), Vector2(44, -14), Color(0.07, 0.09, 0.10), 2.5, true)
+	draw_rect(Rect2(21, -18, 8, 5), metal)
+	draw_line(Vector2(24, -12), Vector2(21, -5), outline, 3.0, true)
+	draw_circle(Vector2(44, -14), 2.0, Color(0.42, 0.48, 0.50))
+	# Health strip above the character.
+	draw_rect(Rect2(-21, -58, 42, 5), Color(0.025, 0.035, 0.04, 0.9))
+	draw_rect(Rect2(-20, -57, 40.0 * clampf(float(hp) / 100.0, 0.0, 1.0), 3), Color(0.25, 0.88, 0.48))
+	draw_set_transform(Vector2(-camera_x, 0))
