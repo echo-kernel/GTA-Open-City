@@ -188,20 +188,22 @@ func _make_stick(title: String, a: Vector2, b: Vector2, layer: CanvasLayer, is_a
 	pad.anchor_bottom = b.y
 	pad.mouse_filter = Control.MOUSE_FILTER_STOP
 	pad.draw.connect(func():
-		var c := pad.size * 0.5
+		var c: Vector2 = pad.get_meta("origin", pad.size * 0.5)
 		var r := minf(pad.size.x, pad.size.y) * 0.32
 		pad.draw_circle(c, r + 10, Color(0.02, 0.05, 0.09, 0.52))
 		pad.draw_arc(c, r + 10, 0, TAU, 48, Color(0.2, 0.72, 0.88, 0.85), 3)
-		var v := aim_vector if is_aim else Vector2(move_axis, 0)
+		var v := aim_vector if is_aim else Vector2(move_axis, -1.0 if jet_held else (1.0 if descend_held else 0.0))
 		pad.draw_circle(c + v * r, r * 0.42, Color(0.22, 0.68, 0.84, 0.95))
 	)
 	pad.gui_input.connect(func(event: InputEvent):
 		if event is InputEventScreenTouch:
 			if event.pressed:
 				pad.set_meta("active", true)
+				pad.set_meta("origin", event.position)
 				_update_stick(pad, event.position, is_aim)
 			else:
 				pad.set_meta("active", false)
+				pad.set_meta("origin", pad.size * 0.5)
 				if is_aim:
 					aim_active = false
 					fire_held = false
@@ -213,6 +215,10 @@ func _make_stick(title: String, a: Vector2, b: Vector2, layer: CanvasLayer, is_a
 			_update_stick(pad, event.position, is_aim)
 		elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 			pad.set_meta("active", event.pressed)
+			if event.pressed:
+				pad.set_meta("origin", event.position)
+			else:
+				pad.set_meta("origin", pad.size * 0.5)
 			if not event.pressed:
 				if is_aim:
 					aim_active = false
@@ -229,7 +235,8 @@ func _make_stick(title: String, a: Vector2, b: Vector2, layer: CanvasLayer, is_a
 	return pad
 
 func _update_stick(pad: Control, p: Vector2, is_aim: bool) -> void:
-	var v := (p - pad.size * 0.5) / (minf(pad.size.x, pad.size.y) * 0.32)
+	var origin: Vector2 = pad.get_meta("origin", pad.size * 0.5)
+	var v := (p - origin) / (minf(pad.size.x, pad.size.y) * 0.32)
 	if v.length() > 1.0:
 		v = v.normalized()
 	if is_aim:
