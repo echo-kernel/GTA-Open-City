@@ -838,11 +838,21 @@ func _draw() -> void:
 		"Desert Fort": sky_tint = Color(0.55, 0.32, 0.19)
 		"Jungle Ruins": sky_tint = Color(0.12, 0.31, 0.20)
 		"Ice Station": sky_tint = Color(0.27, 0.48, 0.61)
-	draw_rect(Rect2(camera_x, 0, view.x, 260), sky_tint)
-	draw_rect(Rect2(camera_x, 260, view.x, 170), sky_tint.darkened(0.16))
-	draw_rect(Rect2(camera_x, 0, view.x, 4), sky_tint.lightened(0.28))
+	# Multi-band sky treatment: avoid the single flat colour block and give
+	# each arena a readable time-of-day atmosphere.
+	draw_rect(Rect2(camera_x, 0, view.x, 430), sky_tint)
+	for band in range(8):
+		var band_y := float(band) * 54.0
+		var fade := 0.035 + float(band) * 0.012
+		draw_rect(Rect2(camera_x, band_y, view.x, 55), Color(sky_tint.r, sky_tint.g, sky_tint.b, fade))
 	var horizon_glow := sky_tint.lightened(0.30)
-	draw_rect(Rect2(camera_x, 390, view.x, 40), Color(horizon_glow.r, horizon_glow.g, horizon_glow.b, 0.10))
+	draw_rect(Rect2(camera_x, 360, view.x, 76), Color(horizon_glow.r, horizon_glow.g, horizon_glow.b, 0.18))
+	# Large soft sun / cold moon glow is intentionally behind the terrain.
+	var celestial := Vector2(camera_x + view.x * 0.76, 142.0)
+	var sun_color := Color(1.0, 0.72, 0.40, 0.10) if map_name == "Desert Fort" else (Color(0.80, 0.94, 1.0, 0.12) if map_name == "Ice Station" else Color(0.88, 0.96, 0.82, 0.08))
+	draw_circle(celestial, 88.0, sun_color)
+	draw_circle(celestial, 58.0, Color(sun_color.r, sun_color.g, sun_color.b, 0.16))
+	draw_circle(celestial, 38.0, Color(sun_color.r, sun_color.g, sun_color.b, 0.22))
 	draw_set_transform(Vector2(-camera_x, 0))
 	# Layered parallax scenery: silhouettes are anchored in world space and
 	# deliberately vary by arena instead of repeating generic skyline blocks.
@@ -941,6 +951,44 @@ func _draw() -> void:
 				for panel in range(4):
 					draw_rect(Rect2(sx + 12 + panel * 23, FLOOR_Y - 66, 15, 24), Color(0.045, 0.085, 0.11))
 					draw_circle(Vector2(sx + 19 + panel * 23, FLOOR_Y - 54), 2.2, Color(0.32, 0.82, 0.90))
+
+	# Foreground material pass: ground plates, edge wear, scattered grit and
+	# arena-specific surface markings add scale and depth below the fighters.
+	var floor_base := Color(0.20, 0.16, 0.12)
+	var floor_edge := Color(0.56, 0.39, 0.24)
+	match map_name:
+		"Jungle Ruins":
+			floor_base = Color(0.10, 0.18, 0.12)
+			floor_edge = Color(0.28, 0.39, 0.20)
+		"Ice Station":
+			floor_base = Color(0.20, 0.31, 0.39)
+			floor_edge = Color(0.55, 0.75, 0.82)
+		"Desert Fort":
+			floor_base = Color(0.29, 0.19, 0.12)
+			floor_edge = Color(0.66, 0.43, 0.25)
+		_:
+			floor_base = Color(0.09, 0.13, 0.17)
+			floor_edge = Color(0.27, 0.43, 0.49)
+	draw_rect(Rect2(0, FLOOR_Y + 22, ARENA_WIDTH, 78), floor_base)
+	draw_line(Vector2(0, FLOOR_Y + 24), Vector2(ARENA_WIDTH, FLOOR_Y + 24), floor_edge, 3.0)
+	for tile in range(44):
+		var tx := float(tile) * 52.0 + 8.0
+		var seam := Color(floor_edge.r, floor_edge.g, floor_edge.b, 0.28)
+		draw_line(Vector2(tx, FLOOR_Y + 30), Vector2(tx - 5.0, FLOOR_Y + 98), seam, 1.2)
+		if tile % 2 == 0:
+			draw_line(Vector2(tx + 8, FLOOR_Y + 42), Vector2(tx + 25, FLOOR_Y + 42), Color(0.82, 0.85, 0.80, 0.14), 1.0)
+			draw_circle(Vector2(tx + 4, FLOOR_Y + 34), 1.8, Color(0.82, 0.86, 0.86, 0.55))
+	# Small, deterministic debris marks; no random flicker during play.
+	for debris in range(34):
+		var dx := float((debris * 173) % int(ARENA_WIDTH))
+		var dy := FLOOR_Y + 46.0 + float((debris * 29) % 45)
+		draw_line(Vector2(dx, dy), Vector2(dx + 5.0 + float(debris % 4), dy - 1.5), Color(floor_edge.r, floor_edge.g, floor_edge.b, 0.32), 1.4)
+	# Light strips and bolts on the raised platforms make their construction legible.
+	for platform in platforms:
+		for bolt in range(int(platform.size.x / 70.0) + 1):
+			var bx := platform.position.x + minf(float(bolt) * 70.0 + 12.0, platform.size.x - 5.0)
+			draw_circle(Vector2(bx, platform.position.y + 17.0), 2.4, Color(0.015, 0.025, 0.03, 0.75))
+			draw_circle(Vector2(bx - 0.5, platform.position.y + 16.5), 0.9, Color(0.76, 0.84, 0.86, 0.78))
 
 	if str(get_node("/root/ArenaSession").get("selected_mode")) == "Plant the Bomb":
 		draw_circle(bomb_position, 30.0, Color(1.0, 0.36, 0.12, 0.20))
