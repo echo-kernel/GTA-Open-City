@@ -14,10 +14,10 @@ var camera_touch_area: Control
 func _ready() -> void:
 	camera_touch_area = Control.new()
 	camera_touch_area.name = "CameraLookTouchArea"
-	camera_touch_area.anchor_left = 0.34
+	camera_touch_area.anchor_left = 0.32
 	camera_touch_area.anchor_top = 0.08
-	camera_touch_area.anchor_right = 0.99
-	camera_touch_area.anchor_bottom = 0.78
+	camera_touch_area.anchor_right = 0.995
+	camera_touch_area.anchor_bottom = 0.80
 	camera_touch_area.mouse_filter = Control.MOUSE_FILTER_STOP
 	camera_touch_area.gui_input.connect(_on_camera_touch_input)
 	add_child(camera_touch_area)
@@ -35,8 +35,8 @@ func _ready() -> void:
 
 	foot_actions = HBoxContainer.new()
 	foot_actions.name = "FootActions"
-	foot_actions.anchor_left = 0.57
-	foot_actions.anchor_top = 0.80
+	foot_actions.anchor_left = 0.54
+	foot_actions.anchor_top = 0.81
 	foot_actions.anchor_right = 0.99
 	foot_actions.anchor_bottom = 0.99
 	foot_actions.add_theme_constant_override("separation", 12)
@@ -58,7 +58,7 @@ func _ready() -> void:
 
 	driving_controls = HBoxContainer.new()
 	driving_controls.name = "DrivingControls"
-	driving_controls.anchor_left = 0.52
+	driving_controls.anchor_left = 0.50
 	driving_controls.anchor_top = 0.77
 	driving_controls.anchor_right = 0.99
 	driving_controls.anchor_bottom = 0.99
@@ -151,13 +151,13 @@ func _on_joystick_input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		joystick_active = event.pressed
 		if joystick_active:
-			_update_joystick(event.position)
+			_update_joystick(_event_to_local(joystick, event))
 		else:
 			joystick_value = Vector2.ZERO
 			_apply_joystick_actions()
 		joystick.queue_redraw()
 	elif event is InputEventMouseMotion and joystick_active:
-		_update_joystick(event.position)
+		_update_joystick(_event_to_local(joystick, event))
 		joystick.queue_redraw()
 
 func _update_joystick(local_position: Vector2) -> void:
@@ -190,13 +190,13 @@ func _on_steering_input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		steering_active = event.pressed
 		if steering_active:
-			_update_steering(event.position)
+			_update_steering(_event_to_local(steering_pad, event))
 		else:
 			steering_value = 0.0
 			_apply_steering()
 		steering_pad.queue_redraw()
 	elif event is InputEventMouseMotion and steering_active:
-		_update_steering(event.position)
+		_update_steering(_event_to_local(steering_pad, event))
 		steering_pad.queue_redraw()
 
 func _update_steering(local_position: Vector2) -> void:
