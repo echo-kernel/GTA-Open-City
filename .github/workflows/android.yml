@@ -179,6 +179,9 @@ jobs:
       - name: Verify vehicle movement, spawn positions and building ground contact
         run: godot --headless --path . --script res://tools/gameplay_smoke.gd
 
+      - name: Verify Arena Strike lobby and gameplay initialization
+        run: godot --headless --path . --script res://tools/arena_smoke.gd
+
       # Run this full-hour check on commits explicitly requesting endurance validation.
       - name: Run one-hour open-world endurance test
         if: contains(github.event.head_commit.message, 'Run one-hour endurance test')
