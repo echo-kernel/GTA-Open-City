@@ -475,7 +475,7 @@ func use_nearby_shop() -> void:
 			wallet -= home_cost
 			house_owned = true
 			save_progress()
-		enter_house()
+			enter_house()
 		else:
 			enter_house()
 		return
