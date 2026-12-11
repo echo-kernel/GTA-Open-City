@@ -903,8 +903,18 @@ func _draw() -> void:
 		_draw_fighter(e.pos, float(e.facing), Color(0.88, 0.28, 0.24), int(e.hp), false, Vector2(float(e.facing), 0), false, absf(float(e.vel.x)) > 12.0)
 	_draw_fighter(player_pos + Vector2(-facing * recoil, 0), facing, Color(0.18, 0.68, 0.95), player_health, invulnerability > 0, aim_vector if aim_active else Vector2(facing, 0), jet_active, absf(axis) > 0.05)
 	if muzzle_flash_timer > 0.0:
-		var aim_dir := aim_vector if aim_active else Vector2(facing, 0)
-		draw_circle(player_pos + Vector2(0,-24) + aim_dir.normalized()*48, 13.0 * muzzle_flash_timer / 0.075, Color(1.0,0.75,0.25,0.9))
+		var aim_dir := (aim_vector if aim_active else Vector2(facing, 0)).normalized()
+		var flash_scale := muzzle_flash_timer / 0.075
+		var primary_muzzle := player_pos + Vector2(0, -24) + aim_dir * 48.0
+		var flash_color := Color(0.55, 0.88, 1.0, 0.92) if weapon_index == 6 else Color(1.0, 0.75, 0.25, 0.92)
+		# Each hand gets its own muzzle flash; the off-hand flash is offset
+		# to match the second projectile origin rather than stacking on top.
+		draw_circle(primary_muzzle, (13.0 if weapon_index != 5 else 18.0) * flash_scale, flash_color)
+		draw_circle(primary_muzzle + aim_dir * 5.0, 5.0 * flash_scale, Color(1.0, 0.96, 0.72, 0.95))
+		if dual_wield and weapon_index < 4:
+			var offhand_muzzle := primary_muzzle + Vector2(-facing * 18.0, 8.0)
+			draw_circle(offhand_muzzle, 10.0 * flash_scale, flash_color)
+			draw_circle(offhand_muzzle + aim_dir * 4.0, 4.0 * flash_scale, Color(1.0, 0.96, 0.72, 0.95))
 	for b in bullets:
 		var is_rocket := bool(b.get("rocket", false))
 		var projectile_color := Color(1.0, 0.55, 0.16) if is_rocket else (Color(1.0, 0.83, 0.35) if not b.enemy else Color(1.0, 0.3, 0.25))
