@@ -10,6 +10,7 @@ extends CharacterBody3D
 @export var lateral_grip := 10.0
 
 var speed := 0.0
+var fuel := 100.0
 var driver: Node = null
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var wheel_nodes: Array[Node3D] = []
@@ -44,6 +45,8 @@ func _physics_process(delta: float) -> void:
 
 	if driver != null:
 		throttle = Input.get_action_strength("move_forward") - Input.get_action_strength("move_back")
+		if fuel <= 0.0:
+			throttle = 0.0
 		steering_input = Input.get_action_strength("move_right") - Input.get_action_strength("move_left")
 	elif auto_drive and auto_route.size() > 1:
 		automated = true
@@ -64,6 +67,8 @@ func _physics_process(delta: float) -> void:
 	else:
 		throttle = 0.0
 
+	if driver != null and absf(speed) > 0.5 and fuel > 0.0:
+		fuel = maxf(0.0, fuel - absf(speed) * delta / 900.0)
 	if automated:
 		speed = move_toward(speed, max_speed * throttle, acceleration * 0.65 * delta)
 	elif absf(throttle) < 0.01:
