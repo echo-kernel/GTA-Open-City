@@ -35,15 +35,15 @@ func _ready() -> void:
 
 	foot_actions = HBoxContainer.new()
 	foot_actions.name = "FootActions"
-	foot_actions.anchor_left = 0.54
-	foot_actions.anchor_top = 0.81
+	foot_actions.anchor_left = 0.70
+	foot_actions.anchor_top = 0.79
 	foot_actions.anchor_right = 0.99
 	foot_actions.anchor_bottom = 0.99
-	foot_actions.add_theme_constant_override("separation", 12)
+	foot_actions.add_theme_constant_override("separation", 8)
 	add_child(foot_actions)
-	add_action_button(foot_actions, "RUN", "sprint", Vector2(92, 72))
-	add_action_button(foot_actions, "JUMP", "jump", Vector2(78, 58))
-	add_action_button(foot_actions, "ENTER", "interact", Vector2(78, 58))
+	add_action_button(foot_actions, "RUN", "sprint", Vector2(76, 76))
+	add_action_button(foot_actions, "JUMP", "jump", Vector2(76, 76))
+	add_action_button(foot_actions, "ENTER", "interact", Vector2(76, 76))
 
 	steering_pad = Control.new()
 	steering_pad.name = "SteeringWheelTouch"
@@ -58,16 +58,16 @@ func _ready() -> void:
 
 	driving_controls = HBoxContainer.new()
 	driving_controls.name = "DrivingControls"
-	driving_controls.anchor_left = 0.50
-	driving_controls.anchor_top = 0.77
+	driving_controls.anchor_left = 0.73
+	driving_controls.anchor_top = 0.79
 	driving_controls.anchor_right = 0.99
 	driving_controls.anchor_bottom = 0.99
-	driving_controls.add_theme_constant_override("separation", 10)
+	driving_controls.add_theme_constant_override("separation", 6)
 	add_child(driving_controls)
-	add_action_button(driving_controls, "BRAKE", "move_back", Vector2(82, 76))
-	add_action_button(driving_controls, "GAS", "move_forward", Vector2(72, 64))
-	add_action_button(driving_controls, "HANDBRAKE", "handbrake", Vector2(72, 64))
-	add_action_button(driving_controls, "EXIT", "interact", Vector2(72, 64))
+	add_action_button(driving_controls, "BRAKE", "move_back", Vector2(66, 72))
+	add_action_button(driving_controls, "GAS", "move_forward", Vector2(66, 72))
+	add_action_button(driving_controls, "HAND", "handbrake", Vector2(66, 72))
+	add_action_button(driving_controls, "EXIT", "interact", Vector2(66, 72))
 
 	steering_pad.visible = false
 	driving_controls.visible = false
@@ -218,15 +218,15 @@ func add_action_button(parent: Control, title: String, action: String, button_si
 	var button := Button.new()
 	button.text = title
 	button.custom_minimum_size = button_size
-	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	button.focus_mode = Control.FOCUS_NONE
-	button.add_theme_font_size_override("font_size", 15)
-	button.custom_minimum_size = Vector2(maxf(button_size.x, 82.0), maxf(button_size.y, 72.0))
+	button.add_theme_font_size_override("font_size", 12)
+	button.custom_minimum_size = button_size
 	button.add_theme_color_override("font_color", Color(0.94, 0.98, 1.0))
 	button.add_theme_color_override("font_hover_color", Color.WHITE)
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.018, 0.055, 0.085, 0.88)
-	style.set_corner_radius_all(20)
+	style.bg_color = Color(0.018, 0.055, 0.085, 0.72)
+	style.set_corner_radius_all(int(button_size.x * 0.5))
 	style.set_border_width_all(1)
 	style.border_color = Color(0.24, 0.52, 0.68, 0.88)
 	button.add_theme_stylebox_override("normal", style)
