@@ -49,6 +49,9 @@ var deaths := 0
 var weapon_label: Label
 var ammo_label: Label
 var timer_label: Label
+var flag_pos := Vector2(2050, FLOOR_Y - 54)
+var flag_carried := false
+var flag_captures := 0
 const WEAPONS := [
 	{"name":"PISTOL","damage":22,"cooldown":0.25,"speed":980.0,"pellets":1,"mag":12,"reserve":72,"reload":0.9},
 	{"name":"SMG","damage":13,"cooldown":0.075,"speed":1080.0,"pellets":1,"mag":36,"reserve":180,"reload":1.15},
@@ -281,6 +284,7 @@ func _physics_process(delta: float) -> void:
 	_update_grenades(delta)
 	_update_pickups()
 	_update_hit_fx(delta)
+	_update_capture_flag()
 	camera_x = clampf(player_pos.x - get_viewport_rect().size.x * 0.5, 0.0, ARENA_WIDTH - get_viewport_rect().size.x)
 	if enemies.is_empty():
 		wave += 1
@@ -360,7 +364,7 @@ func _fire_bullet(origin: Vector2, direction: Vector2) -> void:
 	var weapon: Dictionary = WEAPONS[weapon_index]
 	var base_angle := direction.normalized().angle()
 	var pellets: int = int(weapon.pellets)
-	for hand in (2 if dual_wield and weapon_index < 4 else 1):
+	for hand in range(2 if dual_wield and weapon_index < 4 else 1):
 		for i in range(pellets):
 			var spread := (float(i) - float(pellets - 1) * 0.5) * 0.105
 			var shot_dir := Vector2.RIGHT.rotated(base_angle + spread)
@@ -440,6 +444,18 @@ func _throw_grenade() -> void:
 	grenade_count -= 1
 	grenade_cooldown = 0.55
 	grenades.append({"pos": player_pos + Vector2(facing * 24, -28), "vel": Vector2(facing * 430, -540), "time": 1.15})
+
+func _update_capture_flag() -> void:
+	if ArenaSession.selected_mode != "Capture the Flag":
+		return
+	if not flag_carried and player_pos.distance_to(flag_pos) < 48.0:
+		flag_carried = true
+	if flag_carried and player_pos.distance_to(Vector2(115, FLOOR_Y - 44)) < 95.0:
+		flag_carried = false
+		flag_pos = Vector2(ARENA_WIDTH - 150, FLOOR_Y - 54)
+		flag_captures += 1
+		score += 500
+		status_label.text = "FLAG CAPTURED!  %d" % flag_captures
 
 func _spawn_pickup() -> void:
 	if pickups.size() >= 4:
@@ -555,13 +571,27 @@ func _draw() -> void:
 
 func _draw_fighter(p: Vector2, direction: float, tint: Color, hp: int, flashing := false) -> void:
 	var c := tint if not flashing or Engine.get_process_frames() % 4 < 2 else Color.WHITE
-	draw_circle(p + Vector2(0, -31), 13, Color(0.94, 0.73, 0.54))
-	draw_rect(Rect2(p + Vector2(-13, -19), Vector2(26, 32)), c)
-	draw_line(p + Vector2(direction * 8, -10), p + Vector2(direction * 38, -18), Color(0.1, 0.12, 0.16), 7)
-	draw_line(p + Vector2(-8, 10), p + Vector2(-12, 41), Color(0.08, 0.1, 0.14), 7)
-	draw_line(p + Vector2(8, 10), p + Vector2(12, 41), Color(0.08, 0.1, 0.14), 7)
-	draw_rect(Rect2(p + Vector2(-18, -55), Vector2(36, 4)), Color(0.12, 0.12, 0.14))
-	draw_rect(Rect2(p + Vector2(-18, -55), Vector2(36 * clampf(float(hp) / 100.0, 0, 1), 4)), Color(0.2, 0.9, 0.4))
+	var side := signf(direction)
+	draw_rect(Rect2(p + Vector2(-17 * side, -16), Vector2(10, 26)), Color(0.12, 0.16, 0.20))
+	draw_rect(Rect2(p + Vector2(-12, 8), Vector2(9, 20)), Color(0.16, 0.19, 0.23))
+	draw_rect(Rect2(p + Vector2(3, 8), Vector2(9, 20)), Color(0.16, 0.19, 0.23))
+	if p.y < FLOOR_Y - 48:
+		var flame := 12.0 + sin(float(Engine.get_process_frames()) * 0.55) * 5.0
+		draw_colored_polygon(PackedVector2Array([p + Vector2(-8, 28), p + Vector2(-3, 28), p + Vector2(-5, 28 + flame)]), Color(1.0, 0.55, 0.12, 0.9))
+		draw_colored_polygon(PackedVector2Array([p + Vector2(5, 28), p + Vector2(10, 28), p + Vector2(8, 28 + flame)]), Color(1.0, 0.55, 0.12, 0.9))
+	draw_line(p + Vector2(-7, 10), p + Vector2(-13, 38), Color(0.10, 0.13, 0.18), 8)
+	draw_line(p + Vector2(7, 10), p + Vector2(13, 38), Color(0.10, 0.13, 0.18), 8)
+	draw_line(p + Vector2(-13, 38), p + Vector2(-18, 40), Color(0.045, 0.06, 0.08), 9)
+	draw_line(p + Vector2(13, 38), p + Vector2(18, 40), Color(0.045, 0.06, 0.08), 9)
+	draw_rect(Rect2(p + Vector2(-13, -21), Vector2(26, 34)), c)
+	draw_rect(Rect2(p + Vector2(-16, -17), Vector2(32, 8)), c.lightened(0.16))
+	draw_circle(p + Vector2(0, -31), 14, Color(0.88, 0.68, 0.52))
+	draw_arc(p + Vector2(0, -33), 14, PI, TAU, 20, Color(0.08, 0.12, 0.17), 5)
+	draw_rect(Rect2(p + Vector2(2 * side - 7, -34), Vector2(14, 7)), Color(0.10, 0.22, 0.29))
+	draw_line(p + Vector2(9 * side, -11), p + Vector2(27 * side, -18), Color(0.10, 0.13, 0.17), 7)
+	draw_line(p + Vector2(27 * side, -18), p + Vector2(42 * side, -18), Color(0.055, 0.07, 0.09), 5)
+	draw_rect(Rect2(p + Vector2(-19, -56), Vector2(38, 5)), Color(0.06, 0.07, 0.09))
+	draw_rect(Rect2(p + Vector2(-19, -56), Vector2(38 * clampf(float(hp) / 100.0, 0, 1), 5)), Color(0.20, 0.92, 0.43))
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
