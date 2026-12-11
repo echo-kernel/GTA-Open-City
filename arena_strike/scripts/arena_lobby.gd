@@ -39,6 +39,7 @@ func _build_ui() -> void:
 	header.add_child(subtitle)
 
 	var panel := PanelContainer.new()
+	panel.name = "LobbyPanel"
 	panel.anchor_left = 0.12
 	panel.anchor_top = 0.25
 	panel.anchor_right = 0.88
