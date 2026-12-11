@@ -64,6 +64,7 @@ var bomb_defuse_progress := 0.0
 var bomb_position := Vector2(ARENA_WIDTH - 165.0, FLOOR_Y - 12.0)
 var muzzle_flash_timer := 0.0
 var recoil := 0.0
+var weapon_anim_time := 0.0
 const WEAPONS := [
 	{"name":"PISTOL","damage":22,"cooldown":0.25,"speed":980.0,"pellets":1,"mag":12,"reserve":72,"reload":0.9},
 	{"name":"SMG","damage":13,"cooldown":0.075,"speed":1080.0,"pellets":1,"mag":36,"reserve":180,"reload":1.15},
@@ -312,6 +313,7 @@ func _physics_process(delta: float) -> void:
 			reloading = false
 	fire_cooldown = maxf(0.0, fire_cooldown - delta)
 	muzzle_flash_timer = maxf(0.0, muzzle_flash_timer - delta)
+	weapon_anim_time = maxf(0.0, weapon_anim_time - delta)
 	recoil = move_toward(recoil, 0.0, 18.0 * delta)
 	grenade_cooldown = maxf(0.0, grenade_cooldown - delta)
 	invulnerability = maxf(0.0, invulnerability - delta)
@@ -330,7 +332,11 @@ func _physics_process(delta: float) -> void:
 			player_vel.y = move_toward(player_vel.y, -440.0, 1250.0 * delta)
 			jet_fuel = maxf(0.0, jet_fuel - 36.0 * delta)
 	else:
-		jet_fuel = minf(100.0, jet_fuel + 14.0 * delta)
+		# Rocket fuel only recharges while grounded; no infinite mid-air hover loop.
+		if _on_ground():
+			jet_fuel = minf(100.0, jet_fuel + 24.0 * delta)
+		# Preserve a little horizontal momentum while airborne, with responsive air steering.
+			player_vel.x = move_toward(player_vel.x, axis * PLAYER_SPEED * 0.72, 520.0 * delta)
 	_move_actor(player_pos, player_vel, delta, true)
 	if fire_held or Input.is_action_pressed("ui_select"):
 		if fire_cooldown <= 0.0 and not reloading:
@@ -493,6 +499,7 @@ func _fire_bullet(origin: Vector2, direction: Vector2) -> void:
 	weapon_mag -= 1
 	weapon_mags[weapon_index] = weapon_mag
 	muzzle_flash_timer = 0.075
+	weapon_anim_time = 0.14
 	recoil = 7.0
 
 func _update_allies(delta: float) -> void:
@@ -901,7 +908,7 @@ func _draw() -> void:
 		_draw_fighter(ally.pos, float(ally.facing), ally_color, int(ally.hp), false, Vector2(float(ally.facing), 0), false, absf(float(ally.vel.x)) > 12.0)
 	for e in enemies:
 		_draw_fighter(e.pos, float(e.facing), Color(0.88, 0.28, 0.24), int(e.hp), false, Vector2(float(e.facing), 0), false, absf(float(e.vel.x)) > 12.0)
-	_draw_fighter(player_pos + Vector2(-facing * recoil, 0), facing, Color(0.18, 0.68, 0.95), player_health, invulnerability > 0, aim_vector if aim_active else Vector2(facing, 0), jet_active, absf(axis) > 0.05)
+	_draw_fighter(player_pos + Vector2(-facing * recoil, 0), facing, Color(0.18, 0.68, 0.95), player_health, invulnerability > 0, aim_vector if aim_active else Vector2(facing, 0), jet_active, absf(axis) > 0.05, weapon_anim_time, reloading)
 	if muzzle_flash_timer > 0.0:
 		var aim_dir := (aim_vector if aim_active else Vector2(facing, 0)).normalized()
 		var flash_scale := muzzle_flash_timer / 0.075
@@ -955,7 +962,7 @@ func _draw() -> void:
 	if match_over:
 		draw_rect(Rect2(camera_x, 0, view.x, view.y), Color(0.01, 0.02, 0.04, 0.68))
 
-func _draw_fighter(p: Vector2, direction: float, tint: Color, hp: int, flashing := false, aim: Vector2 = Vector2.RIGHT, thrusting := false, moving := false) -> void:
+func _draw_fighter(p: Vector2, direction: float, tint: Color, hp: int, flashing := false, aim: Vector2 = Vector2.RIGHT, thrusting := false, moving := false, firing_pose := 0.0, reload_pose := false) -> void:
 	# Original hand-drawn military sprite: layered silhouette, gear, limbs,
 	# helmet, visor, backpack, weapon and animated rocket exhaust.
 	var frame := Engine.get_process_frames()
@@ -1010,6 +1017,10 @@ func _draw_fighter(p: Vector2, direction: float, tint: Color, hp: int, flashing 
 	# Shoulder pads and articulated arms follow the current aim vector.
 	var shoulder := Vector2(10, -17)
 	var weapon_grip := Vector2(17, -14) + local_aim * 8.0
+	if reload_pose:
+		weapon_grip += Vector2(-4.0, -8.0 + sin(float(frame) * 0.34) * 2.0)
+	elif firing_pose > 0.0:
+		weapon_grip -= local_aim * (firing_pose * 24.0)
 	var weapon_tip := weapon_grip + local_aim * 27.0
 	draw_circle(shoulder, 6.0, outline)
 	draw_circle(shoulder, 4.3, c.lightened(0.12))
