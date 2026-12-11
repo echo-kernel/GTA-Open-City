@@ -28,7 +28,7 @@ jobs:
       - name: Install asset utilities
         run: |
           apt-get update
-          apt-get install -y curl unzip python3 imagemagick
+          apt-get install -y curl unzip python3 imagemagick nodejs npm
           npm install --global gltfpack @gltf-transform/cli
 
       - name: Download and optimize Open City assets
