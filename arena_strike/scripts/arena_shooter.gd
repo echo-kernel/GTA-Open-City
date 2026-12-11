@@ -361,6 +361,37 @@ func _move_actor(pos: Vector2, velocity: Vector2, delta: float, is_player: bool)
 		player_pos = pos
 		player_vel = velocity
 
+func _move_bot_actor(actor: Dictionary, delta: float) -> void:
+	var previous: Vector2 = actor.pos
+	var velocity: Vector2 = actor.vel
+	var next_position := previous + velocity * delta
+	next_position.x = clampf(next_position.x, 32.0, ARENA_WIDTH - 32.0)
+	var landed := false
+	if velocity.y >= 0.0:
+		for platform in platforms:
+			var crossed_top := previous.y + 44.0 <= platform.position.y + 2.0 and next_position.y + 44.0 >= platform.position.y
+			var overlaps_x := next_position.x + 20.0 >= platform.position.x and next_position.x - 20.0 <= platform.end.x
+			if crossed_top and overlaps_x:
+				next_position.y = platform.position.y - 44.0
+				velocity.y = 0.0
+				landed = true
+				break
+	if next_position.y >= FLOOR_Y - 44.0:
+		next_position.y = FLOOR_Y - 44.0
+		velocity.y = 0.0
+		landed = true
+	actor.pos = next_position
+	actor.vel = velocity
+	actor["grounded"] = landed or _bot_is_grounded(next_position)
+
+func _bot_is_grounded(position: Vector2) -> bool:
+	if position.y >= FLOOR_Y - 44.0:
+		return true
+	for platform in platforms:
+		if position.x + 20.0 >= platform.position.x and position.x - 20.0 <= platform.end.x and absf(position.y + 44.0 - platform.position.y) < 3.0:
+			return true
+	return false
+
 func _update_enemies(delta: float) -> void:
 	for e in enemies:
 		var p: Vector2 = e.pos
@@ -376,15 +407,13 @@ func _update_enemies(delta: float) -> void:
 			e.vel.x = dir * (105.0 + wave * 5.0)
 		else:
 			e.vel.x = 0.0
-		if absf(target_pos.y - p.y) > 90 and p.y >= FLOOR_Y - 44:
+		if absf(target_pos.y - p.y) > 90.0 and bool(e.get("grounded", p.y >= FLOOR_Y - 44.0)):
 			e.vel.y = -590.0
 		e.vel.y += GRAVITY * delta
-		p.x += e.vel.x * delta
-		p.y += e.vel.y * delta
-		if p.y > FLOOR_Y - 44:
-			p.y = FLOOR_Y - 44
-			e.vel.y = 0
-		e.pos = p
+		var enemy_actor := {"pos": p, "vel": e.vel}
+		_move_bot_actor(enemy_actor, delta)
+		e.pos = enemy_actor.pos
+		e.vel = enemy_actor.vel
 		e.facing = dir
 		e.cool -= delta
 		if e.cool <= 0 and target_distance < 780:
@@ -425,12 +454,13 @@ func _update_allies(delta: float) -> void:
 		var direction := signf(target.pos.x - ally.pos.x)
 		ally.facing = direction if direction != 0.0 else 1.0
 		ally.vel.x = direction * (PLAYER_SPEED * 0.58) if best_distance > 230.0 else 0.0
+		if absf(target.pos.y - ally.pos.y) > 90.0 and bool(ally.get("grounded", ally.pos.y >= FLOOR_Y - 44.0)):
+			ally.vel.y = -570.0
 		ally.vel.y += GRAVITY * delta
-		var next_pos: Vector2 = ally.pos + ally.vel * delta
-		if next_pos.y >= FLOOR_Y - 44.0:
-			next_pos.y = FLOOR_Y - 44.0
-			ally.vel.y = 0.0
-		ally.pos = next_pos
+		var ally_actor := {"pos": ally.pos, "vel": ally.vel}
+		_move_bot_actor(ally_actor, delta)
+		ally.pos = ally_actor.pos
+		ally.vel = ally_actor.vel
 		ally.cool -= delta
 		if ally.cool <= 0.0 and best_distance < 850.0:
 			var aim: Vector2 = (target.pos + Vector2(0, -18) - ally.pos + Vector2(0, -20)).normalized()
@@ -442,7 +472,14 @@ func _update_projectiles(delta: float) -> void:
 		var b := bullets[i]
 		b.pos += b.vel * delta
 		b.life -= delta
-		if not b.enemy:
+		var blocked_by_platform := false
+		for platform in platforms:
+			if platform.has_point(b.pos):
+				blocked_by_platform = true
+				break
+		if blocked_by_platform:
+			b.life = 0.0
+		elif not b.enemy:
 			var hit_radius := 90.0 if bool(b.get("rocket", false)) else 38.0
 			for j in range(enemies.size() - 1, -1, -1):
 				if b.pos.distance_to(enemies[j].pos + Vector2(0, -15)) < hit_radius:
