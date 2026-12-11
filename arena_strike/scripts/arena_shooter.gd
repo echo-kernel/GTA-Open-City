@@ -81,7 +81,7 @@ func _ready() -> void:
 	queue_redraw()
 
 func _build_arena() -> void:
-	var map_name: String = ArenaSession.selected_map
+	var map_name: String = str(get_node("/root/ArenaSession").get("selected_map"))
 	match map_name:
 		"Desert Fort":
 			platforms = [Rect2(0, FLOOR_Y, ARENA_WIDTH, 100), Rect2(180, 500, 360, 22), Rect2(620, 405, 280, 22), Rect2(1030, 500, 420, 22), Rect2(1510, 390, 300, 22), Rect2(1880, 505, 220, 22)]
@@ -103,7 +103,7 @@ func _build_ui() -> void:
 	top.add_theme_constant_override("separation", 12)
 	layer.add_child(top)
 	status_label = Label.new()
-	status_label.text = "%s • %s" % [ArenaSession.selected_mode.to_upper(), ArenaSession.selected_map.to_upper()]
+	status_label.text = "%s • %s" % [str(get_node("/root/ArenaSession").get("selected_mode")).to_upper(), str(get_node("/root/ArenaSession").get("selected_map")).to_upper()]
 	status_label.add_theme_font_size_override("font_size", 22)
 	status_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(status_label)
@@ -242,15 +242,15 @@ func _spawn_wave() -> void:
 	enemies.clear()
 	allies.clear()
 	var count := mini(3 + wave, 10)
-	if ArenaSession.selected_mode == "Free For All":
+	if str(get_node("/root/ArenaSession").get("selected_mode")) == "Free For All":
 		count = 5
-	elif ArenaSession.selected_mode == "Team Battle":
+	elif str(get_node("/root/ArenaSession").get("selected_mode")) == "Team Battle":
 		count = 6
-	elif ArenaSession.selected_mode == "Capture the Flag":
+	elif str(get_node("/root/ArenaSession").get("selected_mode")) == "Capture the Flag":
 		count = 6
 	for i in range(count):
 		enemies.append({"pos": Vector2(700 + i * 145, FLOOR_Y - 44), "vel": Vector2.ZERO, "hp": 60 + wave * 5, "cool": randf_range(0.4, 1.4), "facing": -1.0})
-	if ArenaSession.selected_mode == "Team Battle" or ArenaSession.selected_mode == "Capture the Flag":
+	if str(get_node("/root/ArenaSession").get("selected_mode")) == "Team Battle" or str(get_node("/root/ArenaSession").get("selected_mode")) == "Capture the Flag":
 		for i in range(3):
 			allies.append({"pos": Vector2(90 + i * 75, FLOOR_Y - 44), "vel": Vector2.ZERO, "hp": 100, "cool": randf_range(0.3, 1.0), "facing": 1.0})
 
@@ -314,7 +314,7 @@ func _physics_process(delta: float) -> void:
 		match_over = true
 	if player_health <= 0 and not match_over:
 		deaths += 1
-		if ArenaSession.selected_mode == "Survival":
+		if str(get_node("/root/ArenaSession").get("selected_mode")) == "Survival":
 			match_over = true
 		else:
 			player_health = 100
@@ -328,7 +328,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		health_bar.value = player_health
 		fuel_bar.value = jet_fuel
-		status_label.text = "%s • WAVE %d • KILLS %d • SCORE %d • GRENADES %d" % [ArenaSession.selected_mode.to_upper(), wave, kills, score, grenade_count]
+		status_label.text = "%s • WAVE %d • KILLS %d • SCORE %d • GRENADES %d" % [str(get_node("/root/ArenaSession").get("selected_mode")).to_upper(), wave, kills, score, grenade_count]
 		ammo_label.text = ("RELOADING %.1f" % maxf(0.0, reload_left)) if reloading else "%d / %d" % [weapon_mag, weapon_reserve]
 		timer_label.text = "%02d:%02d" % [int(match_time) / 60, int(match_time) % 60]
 	queue_redraw()
@@ -433,7 +433,7 @@ func _update_allies(delta: float) -> void:
 		ally.pos = next_pos
 		ally.cool -= delta
 		if ally.cool <= 0.0 and best_distance < 850.0:
-			var aim := (target.pos + Vector2(0, -18) - ally.pos + Vector2(0, -20)).normalized()
+			var aim: Vector2 = (target.pos + Vector2(0, -18) - ally.pos + Vector2(0, -20)).normalized()
 			bullets.append({"pos": ally.pos + Vector2(0, -20), "vel": aim * 900.0, "enemy": false, "life": 1.8, "damage": 18})
 			ally.cool = randf_range(0.55, 0.95)
 
@@ -524,7 +524,7 @@ func _throw_grenade() -> void:
 	grenades.append({"pos": player_pos + Vector2(facing * 24, -28), "vel": Vector2(facing * 430, -540), "time": 1.15})
 
 func _update_capture_flag() -> void:
-	if ArenaSession.selected_mode != "Capture the Flag":
+	if str(get_node("/root/ArenaSession").get("selected_mode")) != "Capture the Flag":
 		return
 	if not flag_carried and player_pos.distance_to(flag_pos) < 48.0:
 		flag_carried = true
@@ -616,21 +616,21 @@ func _draw() -> void:
 	for i in range(18):
 		var x := camera_x + float(i) * 150.0 + 20
 		draw_circle(Vector2(x, 125 + sin(float(i) * 1.7) * 30), 42 + float(i % 3) * 12, Color(0.09, 0.15, 0.23, 0.8))
-		if ArenaSession.selected_map == "Desert Fort":
+		if str(get_node("/root/ArenaSession").get("selected_map")) == "Desert Fort":
 			draw_rect(Rect2(x-35, 285, 70, 240), Color(0.29,0.22,0.17,0.7))
 			draw_rect(Rect2(x-48, 270, 96, 18), Color(0.44,0.33,0.24,0.8))
-		elif ArenaSession.selected_map == "Jungle Ruins":
+		elif str(get_node("/root/ArenaSession").get("selected_map")) == "Jungle Ruins":
 			draw_rect(Rect2(x-8, 280, 16, 245), Color(0.18,0.25,0.17,0.75))
 			draw_circle(Vector2(x,270), 48, Color(0.12,0.28,0.17,0.75))
 			draw_circle(Vector2(x-28,290), 32, Color(0.15,0.34,0.18,0.75))
-		elif ArenaSession.selected_map == "Ice Station":
+		elif str(get_node("/root/ArenaSession").get("selected_map")) == "Ice Station":
 			draw_rect(Rect2(x-42, 300, 84, 225), Color(0.31,0.43,0.52,0.7))
 			draw_line(Vector2(x-42,300),Vector2(x+42,300),Color(0.55,0.76,0.86,0.8),5)
 		else:
 			draw_rect(Rect2(x-30, 340, 60, 185), Color(0.13,0.2,0.25,0.65))
 			draw_rect(Rect2(x-40, 330, 80, 12), Color(0.2,0.35,0.42,0.7))
 	var map_tint := Color(0.20, 0.25, 0.29)
-	match ArenaSession.selected_map:
+	match str(get_node("/root/ArenaSession").get("selected_map")):
 		"Desert Fort": map_tint = Color(0.42, 0.31, 0.20)
 		"Jungle Ruins": map_tint = Color(0.16, 0.30, 0.20)
 		"Ice Station": map_tint = Color(0.27, 0.39, 0.48)
@@ -640,7 +640,7 @@ func _draw() -> void:
 		draw_rect(Rect2(platform.position, Vector2(platform.size.x, 7)), Color(0.36, 0.78, 0.76))
 		for seam in range(int(platform.size.x / 90.0)):
 			draw_line(platform.position + Vector2(seam * 90.0 + 8, 9), platform.position + Vector2(seam * 90.0 + 8, platform.size.y - 2), Color(0.08, 0.12, 0.15, 0.45), 2)
-	if ArenaSession.selected_mode == "Capture the Flag":
+	if str(get_node("/root/ArenaSession").get("selected_mode")) == "Capture the Flag":
 		draw_line(Vector2(115, FLOOR_Y - 48), Vector2(115, FLOOR_Y - 120), Color(0.78, 0.82, 0.9), 4)
 		draw_colored_polygon(PackedVector2Array([Vector2(118,FLOOR_Y-118),Vector2(162,FLOOR_Y-104),Vector2(118,FLOOR_Y-88)]), Color(0.18,0.55,1.0))
 		if not flag_carried:
