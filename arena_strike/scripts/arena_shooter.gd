@@ -311,7 +311,9 @@ func _physics_process(delta: float) -> void:
 	_move_actor(player_pos, player_vel, delta, true)
 	if fire_held or Input.is_action_pressed("ui_select"):
 		if fire_cooldown <= 0.0 and not reloading:
-			_fire_bullet(player_pos + Vector2(0, -24), aim_vector if aim_active else Vector2(facing, 0))
+			var shot_direction: Vector2 = aim_vector.normalized() if aim_active else Vector2(facing, 0)
+			var muzzle_origin := player_pos + Vector2(0, -24) + shot_direction * 31.0
+			_fire_bullet(muzzle_origin, shot_direction)
 			fire_cooldown = float(WEAPONS[weapon_index].cooldown)
 			if weapon_mag <= 0:
 				_reload_button(true)
@@ -846,10 +848,14 @@ func _draw() -> void:
 		var aim_dir := aim_vector if aim_active else Vector2(facing, 0)
 		draw_circle(player_pos + Vector2(0,-24) + aim_dir.normalized()*48, 13.0 * muzzle_flash_timer / 0.075, Color(1.0,0.75,0.25,0.9))
 	for b in bullets:
-		var projectile_color := Color(1.0, 0.83, 0.35) if not b.enemy else Color(1.0, 0.3, 0.25)
+		var is_rocket := bool(b.get("rocket", false))
+		var projectile_color := Color(1.0, 0.55, 0.16) if is_rocket else (Color(1.0, 0.83, 0.35) if not b.enemy else Color(1.0, 0.3, 0.25))
 		var projectile_dir: Vector2 = b.vel.normalized()
-		draw_line(b.pos - projectile_dir * 17.0, b.pos + projectile_dir * 3.0, projectile_color.darkened(0.12), 3.0, true)
-		draw_circle(b.pos, 4.5, projectile_color)
+		var trail_length := 34.0 if is_rocket else 17.0
+		draw_line(b.pos - projectile_dir * trail_length, b.pos + projectile_dir * 3.0, projectile_color.darkened(0.12), 4.5 if is_rocket else 3.0, true)
+		if is_rocket:
+			draw_circle(b.pos, 9.0, Color(1.0, 0.35, 0.08, 0.22))
+		draw_circle(b.pos, 6.0 if is_rocket else 4.5, projectile_color)
 	for g in grenades:
 		draw_circle(g.pos, 9, Color(0.35, 0.88, 0.35))
 	for item in pickups:
