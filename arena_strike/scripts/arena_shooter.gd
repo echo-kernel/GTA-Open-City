@@ -556,10 +556,12 @@ func _update_projectiles(delta: float) -> void:
 									enemies.remove_at(k)
 									kills += 1
 									score += 150
-						hit_fx.append({"pos": b.pos, "time": 0.35, "radius": 145.0})
+						hit_fx.append({"pos": b.pos, "time": 0.35, "max_time": 0.35, "radius": 145.0, "kind": "blast"})
 					else:
 						enemies[j].hp -= int(b.get("damage", 25))
+						hit_fx.append({"pos": b.pos, "time": 0.16, "max_time": 0.16, "radius": 24.0, "kind": "spark"})
 						if enemies[j].hp <= 0:
+							hit_fx.append({"pos": enemies[j].pos + Vector2(0, -18), "time": 0.24, "max_time": 0.24, "radius": 34.0, "kind": "hit"})
 							enemies.remove_at(j)
 							kills += 1
 							score += 100
@@ -777,6 +779,10 @@ func _update_grenades(delta: float) -> void:
 		if g.pos.y > FLOOR_Y - 12:
 			g.pos.y = FLOOR_Y - 12
 			g.vel.y *= -0.38
+		for platform in platforms:
+			if g.pos.x >= platform.position.x and g.pos.x <= platform.end.x and g.pos.y >= platform.position.y - 12.0 and g.pos.y - g.vel.y * delta <= platform.position.y:
+				g.pos.y = platform.position.y - 12.0
+				g.vel.y = -absf(g.vel.y) * 0.42
 		if g.time <= 0:
 			for j in range(enemies.size() - 1, -1, -1):
 				if g.pos.distance_to(enemies[j].pos) < 190:
@@ -785,7 +791,7 @@ func _update_grenades(delta: float) -> void:
 						enemies.remove_at(j)
 						kills += 1
 						score += 100
-			hit_fx.append({"pos": g.pos, "time": 0.32, "radius": 190.0})
+			hit_fx.append({"pos": g.pos, "time": 0.42, "max_time": 0.42, "radius": 190.0, "kind": "blast"})
 			grenades.remove_at(i)
 		else:
 			grenades[i] = g
@@ -921,8 +927,21 @@ func _draw() -> void:
 		draw_circle(item.pos + Vector2(0,bob), 17, Color(0.03,0.06,0.09,0.75))
 		draw_circle(item.pos + Vector2(0,bob), 12, tint)
 	for fx in hit_fx:
-		var radius := float(fx.radius) * (1.0 - float(fx.time) / 0.35)
-		draw_arc(fx.pos, radius, 0, TAU, 36, Color(1.0,0.65,0.18,0.75), 5.0)
+		var progress := 1.0 - float(fx.time) / maxf(0.01, float(fx.get("max_time", 0.35)))
+		var radius := float(fx.radius) * progress
+		var effect_kind := str(fx.get("kind", "blast"))
+		if effect_kind == "spark":
+			for ray in range(6):
+				var angle := TAU * float(ray) / 6.0
+				var start := fx.pos + Vector2.RIGHT.rotated(angle) * radius * 0.25
+				var finish := fx.pos + Vector2.RIGHT.rotated(angle) * (radius + 8.0)
+				draw_line(start, finish, Color(1.0, 0.82, 0.38, 1.0 - progress), 2.0, true)
+		elif effect_kind == "hit":
+			draw_circle(fx.pos, radius * 0.45, Color(1.0, 0.48, 0.20, 0.45 * (1.0 - progress)))
+			draw_arc(fx.pos, radius, 0, TAU, 24, Color(1.0, 0.76, 0.35, 0.8 * (1.0 - progress)), 3.0)
+		else:
+			draw_circle(fx.pos, radius * 0.55, Color(1.0, 0.34, 0.08, 0.12 * (1.0 - progress)))
+			draw_arc(fx.pos, radius, 0, TAU, 36, Color(1.0,0.65,0.18,0.75 * (1.0 - progress)), 5.0)
 	if match_over:
 		draw_rect(Rect2(camera_x, 0, view.x, view.y), Color(0.01, 0.02, 0.04, 0.68))
 
