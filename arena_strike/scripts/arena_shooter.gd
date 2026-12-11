@@ -162,13 +162,13 @@ func _build_ui() -> void:
 	# dual-stick shooters. This leaves the central battlefield unobstructed
 	# and keeps both thumb sticks clear on landscape phones.
 	var actions := GridContainer.new()
-	actions.columns = 2
-	actions.anchor_left = 0.75
-	actions.anchor_top = 0.20
-	actions.anchor_right = 0.985
-	actions.anchor_bottom = 0.57
-	actions.add_theme_constant_override("h_separation", 4)
-	actions.add_theme_constant_override("v_separation", 4)
+	actions.columns = 3
+	actions.anchor_left = 0.775
+	actions.anchor_top = 0.19
+	actions.anchor_right = 0.99
+	actions.anchor_bottom = 0.43
+	actions.add_theme_constant_override("h_separation", 5)
+	actions.add_theme_constant_override("v_separation", 5)
 	layer.add_child(actions)
 	_add_hold_button(actions, "JUMP", _jump_button)
 	_add_hold_button(actions, "JETPACK", func(v: bool): jet_held = v)
@@ -243,7 +243,7 @@ func _update_stick(pad: Control, p: Vector2, is_aim: bool) -> void:
 func _add_hold_button(parent: Control, caption: String, callback: Callable) -> void:
 	var button := Button.new()
 	button.text = caption
-	button.custom_minimum_size = Vector2(48, 32)
+	button.custom_minimum_size = Vector2(58, 38)
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	button.focus_mode = Control.FOCUS_NONE
@@ -817,13 +817,16 @@ func _draw() -> void:
 	var view := get_viewport_rect().size
 	draw_rect(Rect2(camera_x, 0, view.x, view.y), Color(0.055, 0.09, 0.16))
 	var map_name := str(get_node("/root/ArenaSession").get("selected_map"))
-	var sky_tint := Color(0.10, 0.16, 0.23)
+	var sky_tint := Color(0.18, 0.31, 0.43)
 	match map_name:
-		"Desert Fort": sky_tint = Color(0.30, 0.20, 0.14)
-		"Jungle Ruins": sky_tint = Color(0.055, 0.16, 0.12)
-		"Ice Station": sky_tint = Color(0.12, 0.23, 0.32)
+		"Desert Fort": sky_tint = Color(0.55, 0.32, 0.19)
+		"Jungle Ruins": sky_tint = Color(0.12, 0.31, 0.20)
+		"Ice Station": sky_tint = Color(0.27, 0.48, 0.61)
 	draw_rect(Rect2(camera_x, 0, view.x, 260), sky_tint)
-	draw_rect(Rect2(camera_x, 260, view.x, 170), sky_tint.darkened(0.28))
+	draw_rect(Rect2(camera_x, 260, view.x, 170), sky_tint.darkened(0.16))
+	draw_rect(Rect2(camera_x, 0, view.x, 4), sky_tint.lightened(0.28))
+	var horizon_glow := sky_tint.lightened(0.30)
+	draw_rect(Rect2(camera_x, 390, view.x, 40), Color(horizon_glow.r, horizon_glow.g, horizon_glow.b, 0.10))
 	draw_set_transform(Vector2(-camera_x, 0))
 	# Layered parallax scenery: silhouettes are anchored in world space and
 	# deliberately vary by arena instead of repeating generic skyline blocks.
@@ -831,13 +834,13 @@ func _draw() -> void:
 	for i in range(segment_start, segment_start + int(view.x / 260.0) + 4):
 		var x := float(i) * 260.0
 		var ridge_height := 95.0 + absf(sin(float(i) * 1.71)) * 115.0
-		var ridge_color := Color(0.045, 0.085, 0.12, 0.9)
+		var ridge_color := Color(0.075, 0.14, 0.20, 0.82)
 		if map_name == "Desert Fort":
-			ridge_color = Color(0.31, 0.20, 0.13, 0.88)
+			ridge_color = Color(0.43, 0.27, 0.17, 0.88)
 		elif map_name == "Jungle Ruins":
-			ridge_color = Color(0.035, 0.105, 0.065, 0.92)
+			ridge_color = Color(0.07, 0.20, 0.11, 0.90)
 		elif map_name == "Ice Station":
-			ridge_color = Color(0.18, 0.32, 0.42, 0.9)
+			ridge_color = Color(0.24, 0.43, 0.55, 0.90)
 		draw_colored_polygon(PackedVector2Array([Vector2(x - 35, 430), Vector2(x + 75, 430 - ridge_height), Vector2(x + 190, 430), Vector2(x + 300, 430 - ridge_height * 0.62), Vector2(x + 390, 430)]), ridge_color)
 		if map_name == "Desert Fort":
 			# Distant sandstone watchtowers and crenellated walls.
@@ -884,12 +887,14 @@ func _draw() -> void:
 		draw_rect(Rect2(platform.position + Vector2(7, 9), platform.size), Color(0.015, 0.025, 0.035, 0.38))
 		draw_rect(platform, Color(0.035, 0.045, 0.055, 0.72), true)
 		draw_rect(Rect2(platform.position + Vector2(0, 3), platform.size), map_tint)
+		draw_rect(Rect2(platform.position + Vector2(0, 8), Vector2(platform.size.x, 3)), map_tint.lightened(0.24))
 		draw_rect(Rect2(platform.position, Vector2(platform.size.x, 7)), Color(0.36, 0.78, 0.76))
 		draw_line(platform.position + Vector2(0, platform.size.y - 2), platform.end - Vector2(0, 2), Color(0.62, 0.70, 0.74, 0.32), 2)
 		for seam in range(int(platform.size.x / 90.0)):
 			var seam_x := float(seam) * 90.0 + 8.0
 			draw_line(platform.position + Vector2(seam_x, 9), platform.position + Vector2(seam_x, platform.size.y - 2), Color(0.08, 0.12, 0.15, 0.45), 2)
-			draw_circle(platform.position + Vector2(seam_x + 10, 16), 2.2, Color(0.72, 0.82, 0.86, 0.65))
+			draw_circle(platform.position + Vector2(seam_x + 10, 16), 2.2, Color(0.72, 0.82, 0.86, 0.75))
+			draw_circle(platform.position + Vector2(seam_x + 10, 16), 0.9, Color(0.94, 0.97, 1.0, 0.9))
 	
 	if str(get_node("/root/ArenaSession").get("selected_mode")) == "Plant the Bomb":
 		draw_circle(bomb_position, 30.0, Color(1.0, 0.36, 0.12, 0.20))
@@ -984,7 +989,7 @@ func _draw_fighter(p: Vector2, direction: float, tint: Color, hp: int, flashing 
 	var cloth := c.darkened(0.22)
 	var metal := Color(0.19, 0.23, 0.25)
 	# Ground shadow / airborne separation.
-	draw_set_transform(p, 0.0, Vector2(side * 1.10, 1.10))
+	draw_set_transform(p, 0.0, Vector2(side * 1.22, 1.22))
 	if not airborne:
 		draw_circle(Vector2(0, 43), 18.0, Color(0.015, 0.025, 0.03, 0.42))
 	# Backpack and rocket unit.
