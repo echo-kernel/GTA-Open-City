@@ -984,7 +984,7 @@ func _draw_fighter(p: Vector2, direction: float, tint: Color, hp: int, flashing 
 	var cloth := c.darkened(0.22)
 	var metal := Color(0.19, 0.23, 0.25)
 	# Ground shadow / airborne separation.
-	draw_set_transform(p, 0.0, Vector2(side, 1.0))
+	draw_set_transform(p, 0.0, Vector2(side * 1.10, 1.10))
 	if not airborne:
 		draw_circle(Vector2(0, 43), 18.0, Color(0.015, 0.025, 0.03, 0.42))
 	# Backpack and rocket unit.
@@ -1008,6 +1008,8 @@ func _draw_fighter(p: Vector2, direction: float, tint: Color, hp: int, flashing 
 	draw_line(Vector2(11 - run_phase * 11, 29), Vector2(18 - run_phase * 11, 34), boot, 8.0, true)
 	draw_line(Vector2(-15 + run_phase * 11, 35), Vector2(-5 + run_phase * 11, 35), Color(0.22, 0.25, 0.26), 2.0)
 	draw_line(Vector2(13 - run_phase * 11, 35), Vector2(22 - run_phase * 11, 35), Color(0.22, 0.25, 0.26), 2.0)
+	draw_arc(Vector2(-9 + run_phase * 11,22), 3.5, PI, TAU, 12, Color(0.72,0.78,0.76,0.7), 1.3)
+	draw_arc(Vector2(10 - run_phase * 11,22), 3.5, PI, TAU, 12, Color(0.72,0.78,0.76,0.7), 1.3)
 	# Torso silhouette, armor vest and straps.
 	draw_colored_polygon(PackedVector2Array([Vector2(-14, -21), Vector2(-10, -26), Vector2(9, -26), Vector2(15, -18), Vector2(12, 10), Vector2(-12, 10)]), outline)
 	draw_colored_polygon(PackedVector2Array([Vector2(-11, -22), Vector2(-7, -24), Vector2(8, -23), Vector2(12, -16), Vector2(10, 7), Vector2(-10, 7)]), c)
@@ -1016,6 +1018,14 @@ func _draw_fighter(p: Vector2, direction: float, tint: Color, hp: int, flashing 
 	draw_line(Vector2(8, -18), Vector2(-7, 5), Color(0.08, 0.10, 0.11), 2.0)
 	draw_rect(Rect2(-11, -5, 22, 5), Color(0.07, 0.085, 0.09))
 	draw_rect(Rect2(-3, -6, 7, 7), Color(0.48, 0.42, 0.25))
+	# Layered chest plates, pouch stitching and edge highlights give the tiny
+	# side-view fighter a readable, dimensional military silhouette.
+	draw_colored_polygon(PackedVector2Array([Vector2(-8,-18),Vector2(-3,-20),Vector2(7,-18),Vector2(8,-8),Vector2(1,-5),Vector2(-8,-9)]), c.lightened(0.12))
+	draw_line(Vector2(-7,-17), Vector2(-3,-18), Color(0.82,0.84,0.72,0.65), 1.5)
+	draw_line(Vector2(2,-17), Vector2(7,-16), Color(0.82,0.84,0.72,0.55), 1.5)
+	for pouch_x in [-7.0, 1.0, 7.0]:
+		draw_rect(Rect2(pouch_x - 2.5, -3, 5, 7), outline)
+		draw_rect(Rect2(pouch_x - 1.5, -2, 3, 4), metal.lightened(0.12))
 	# Shoulder pads and articulated arms follow the current aim vector.
 	var shoulder := Vector2(10, -17)
 	var weapon_grip := Vector2(17, -14) + local_aim * 8.0
@@ -1034,7 +1044,9 @@ func _draw_fighter(p: Vector2, direction: float, tint: Color, hp: int, flashing 
 		6: weapon_length = 30.0
 	var weapon_tip := weapon_grip + local_aim * weapon_length
 	draw_circle(shoulder, 6.0, outline)
+	draw_circle(shoulder, 6.0, outline)
 	draw_circle(shoulder, 4.3, c.lightened(0.12))
+	draw_arc(shoulder, 4.0, PI, TAU, 12, Color(0.88,0.88,0.76,0.55), 1.2)
 	draw_line(shoulder, weapon_grip, outline, 8.0, true)
 	draw_line(shoulder, weapon_grip, cloth, 5.0, true)
 	draw_circle(weapon_grip, 3.5, Color(0.20, 0.22, 0.22))
@@ -1048,6 +1060,9 @@ func _draw_fighter(p: Vector2, direction: float, tint: Color, hp: int, flashing 
 	draw_rect(Rect2(-8, -39, 16, 5), Color(0.045, 0.075, 0.09))
 	draw_rect(Rect2(-6, -38, 6, 2), Color(0.28, 0.78, 0.88, 0.85))
 	draw_circle(Vector2(9, -30), 2.2, Color(0.72, 0.52, 0.38))
+	draw_arc(Vector2(0,-39), 10.5, PI + 0.2, TAU - 0.2, 18, Color(0.94,0.91,0.76,0.7), 1.6)
+	draw_rect(Rect2(-5,-29,10,4), Color(0.16,0.20,0.22))
+	draw_line(Vector2(-4,-27), Vector2(4,-27), Color(0.66,0.72,0.70,0.7), 1.0)
 	# Rifle, stock, receiver and sight rotate toward the actual aim direction.
 	var stock := weapon_grip - local_aim * 13.0
 	var barrel_end := weapon_tip + local_aim * 13.0
