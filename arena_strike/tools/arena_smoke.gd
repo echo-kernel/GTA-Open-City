@@ -13,7 +13,7 @@ func _run() -> void:
 	var lobby_node := lobby.instantiate()
 	root.add_child(lobby_node)
 	await process_frame
-	if lobby_node.get_node_or_null("PanelContainer") == null:
+	if lobby_node.get_node_or_null("LobbyPanel") == null:
 		push_error("ARENA_SMOKE_FAILED: lobby panel missing")
 		quit(1)
 		return
