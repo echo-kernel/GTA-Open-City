@@ -320,11 +320,17 @@ func _physics_process(delta: float) -> void:
 	_update_vip_objective(delta)
 	_update_bomb_objective(delta)
 	camera_x = clampf(player_pos.x - get_viewport_rect().size.x * 0.5, 0.0, ARENA_WIDTH - get_viewport_rect().size.x)
-	if enemies.is_empty():
-		wave += 1
-		_spawn_wave()
-	if match_time <= 0.0:
+	if enemies.is_empty() and not match_over:
+		var mode_name := str(get_node("/root/ArenaSession").get("selected_mode"))
+		if mode_name == "Survival":
+			wave += 1
+			_spawn_wave()
+		elif mode_name == "Free For All" or mode_name == "Team Battle":
+			match_over = true
+			status_label.text = "VICTORY • KILLS %d • SCORE %d" % [kills, score]
+	if match_time <= 0.0 and not match_over:
 		match_over = true
+		status_label.text = "TIME UP • KILLS %d • SCORE %d" % [kills, score]
 	if player_health <= 0 and not match_over:
 		deaths += 1
 		if str(get_node("/root/ArenaSession").get("selected_mode")) == "Survival":
@@ -602,7 +608,11 @@ func _update_capture_flag() -> void:
 		flag_pos = Vector2(ARENA_WIDTH - 150, FLOOR_Y - 54)
 		flag_captures += 1
 		score += 500
-		status_label.text = "FLAG CAPTURED!  %d" % flag_captures
+		if flag_captures >= 3:
+			match_over = true
+			status_label.text = "VICTORY • 3 FLAGS CAPTURED"
+		else:
+			status_label.text = "FLAG CAPTURED!  %d / 3" % flag_captures
 
 func _objective_button(pressed: bool) -> void:
 	if not pressed or str(get_node("/root/ArenaSession").get("selected_mode")) != "Plant the Bomb" or bomb_planted:
