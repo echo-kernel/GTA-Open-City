@@ -9,8 +9,19 @@ var steering_active := false
 var foot_actions: HBoxContainer
 var driving_controls: HBoxContainer
 var driving_mode := false
+var camera_touch_area: Control
 
 func _ready() -> void:
+	camera_touch_area = Control.new()
+	camera_touch_area.name = "CameraLookTouchArea"
+	camera_touch_area.anchor_left = 0.34
+	camera_touch_area.anchor_top = 0.08
+	camera_touch_area.anchor_right = 0.99
+	camera_touch_area.anchor_bottom = 0.78
+	camera_touch_area.mouse_filter = Control.MOUSE_FILTER_STOP
+	camera_touch_area.gui_input.connect(_on_camera_touch_input)
+	add_child(camera_touch_area)
+
 	joystick = Control.new()
 	joystick.name = "MovementJoystick"
 	joystick.anchor_left = 0.02
@@ -53,9 +64,10 @@ func _ready() -> void:
 	driving_controls.anchor_bottom = 0.99
 	driving_controls.add_theme_constant_override("separation", 8)
 	add_child(driving_controls)
-	add_action_button(driving_controls, "BRAKE", "move_back", Vector2(78, 64))
-	add_action_button(driving_controls, "GAS", "move_forward", Vector2(78, 64))
-	add_action_button(driving_controls, "EXIT", "interact", Vector2(78, 64))
+	add_action_button(driving_controls, "BRAKE", "move_back", Vector2(72, 64))
+	add_action_button(driving_controls, "GAS", "move_forward", Vector2(72, 64))
+	add_action_button(driving_controls, "HANDBRAKE", "handbrake", Vector2(72, 64))
+	add_action_button(driving_controls, "EXIT", "interact", Vector2(72, 64))
 
 	steering_pad.visible = false
 	driving_controls.visible = false
@@ -103,11 +115,32 @@ func _draw_steering_pad() -> void:
 	steering_pad.draw_line(center, spoke_end, Color(0.72, 0.86, 0.94, 0.95), 5.0)
 	steering_pad.draw_circle(center, radius * 0.16, Color(0.35, 0.68, 0.82, 0.95))
 
+func _event_to_local(control: Control, event: InputEvent) -> Vector2:
+	return control.get_global_transform_with_canvas().affine_inverse() * event.position
+
+func _on_camera_touch_input(event: InputEvent) -> void:
+	if event is InputEventScreenDrag:
+		var player := get_tree().get_first_node_in_group("player")
+		if player != null:
+			var active_vehicle: Node = player.get("active_vehicle")
+			if active_vehicle != null and active_vehicle.has_method("rotate_vehicle_camera"):
+				active_vehicle.call("rotate_vehicle_camera", event.relative)
+			elif player.has_method("rotate_camera"):
+				player.call("rotate_camera", event.relative)
+		camera_touch_area.accept_event()
+	elif event is InputEventScreenTouch or event is InputEventMouseButton:
+		camera_touch_area.accept_event()
+	elif event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		var player := get_tree().get_first_node_in_group("player")
+		if player != null and player.has_method("rotate_camera"):
+			player.call("rotate_camera", event.relative)
+		camera_touch_area.accept_event()
+
 func _on_joystick_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		joystick_active = event.pressed
 		if joystick_active:
-			_update_joystick(event.position)
+			_update_joystick(_event_to_local(joystick, event))
 		else:
 			joystick_value = Vector2.ZERO
 			_apply_joystick_actions()
@@ -146,7 +179,7 @@ func _on_steering_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		steering_active = event.pressed
 		if steering_active:
-			_update_steering(event.position)
+			_update_steering(_event_to_local(steering_pad, event))
 		else:
 			steering_value = 0.0
 			_apply_steering()
