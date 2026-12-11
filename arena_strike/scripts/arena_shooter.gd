@@ -297,7 +297,10 @@ func _physics_process(delta: float) -> void:
 	player_vel.y += GRAVITY * delta
 	if Input.is_action_just_pressed("ui_accept") and _on_ground():
 		player_vel.y = JUMP_SPEED
-	if jet_held or Input.is_action_pressed("ui_up"):		if jet_fuel > 0.0:			player_vel.y = move_toward(player_vel.y, -440.0, 1250.0 * delta)
+	if jet_held or Input.is_action_pressed("ui_up"):
+		if jet_fuel > 0.0:
+			player_vel.y = move_toward(player_vel.y, -440.0, 1250.0 * delta)
+			jet_fuel = maxf(0.0, jet_fuel - 36.0 * delta)
 			jet_fuel = maxf(0.0, jet_fuel - 36.0 * delta)
 	else:
 		jet_fuel = minf(100.0, jet_fuel + 14.0 * delta)
