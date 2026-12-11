@@ -31,10 +31,10 @@ jobs:
         run: |
           set -euxo pipefail
           curl -fL --retry 3 https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip -o /tmp/godot.zip
-          unzip -o /tmp/godot.zip -d /opt/godot
-          chmod +x /opt/godot/Godot_v4.3-stable_linux.x86_64
-          echo "/opt/godot" >> "$GITHUB_PATH"
-          ln -sf /opt/godot/Godot_v4.3-stable_linux.x86_64 /usr/local/bin/godot
+          mkdir -p "$HOME/godot"
+          unzip -o /tmp/godot.zip -d "$HOME/godot"
+          chmod +x "$HOME/godot/Godot_v4.3-stable_linux.x86_64"
+          echo "$HOME/godot" >> "$GITHUB_PATH"
 
       - name: Install asset utilities
         run: |
