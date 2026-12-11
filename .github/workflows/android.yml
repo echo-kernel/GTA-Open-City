@@ -2,7 +2,7 @@ name: Build Open City Android APK
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, open-city-development ]
   workflow_dispatch:
 
 concurrency:
