@@ -346,16 +346,17 @@ func add_road_surface(pos: Vector3, size: Vector2, rotation_y := 0.0) -> void:
 	plane.size = size
 	plane.subdivide_width = 12
 	plane.subdivide_depth = 12
-	var mat := make_surface_shader("res://shaders/asphalt_detail.gdshader", Color(0.20, 0.21, 0.22))
+	var asphalt_mat := make_surface_shader("res://shaders/asphalt_detail.gdshader", Color(0.20, 0.21, 0.22))
+	var mat: Material = asphalt_mat
 	var asphalt_path := "res://assets/road_color.jpg"
 	var normal_path := "res://assets/road_normal.jpg"
-	if mat.shader != null:
-		mat.set_shader_parameter("asphalt_tint", Color(0.20, 0.21, 0.22, 1.0))
-		mat.set_shader_parameter("asphalt_uv_scale", Vector2(size.x / 7.5, size.y / 7.5))
+	if asphalt_mat.shader != null:
+		asphalt_mat.set_shader_parameter("asphalt_tint", Color(0.20, 0.21, 0.22, 1.0))
+		asphalt_mat.set_shader_parameter("asphalt_uv_scale", Vector2(size.x / 7.5, size.y / 7.5))
 		if ResourceLoader.exists(asphalt_path):
-			mat.set_shader_parameter("asphalt_texture", load(asphalt_path))
+			asphalt_mat.set_shader_parameter("asphalt_texture", load(asphalt_path))
 		if ResourceLoader.exists(normal_path):
-			mat.set_shader_parameter("asphalt_normal", load(normal_path))
+			asphalt_mat.set_shader_parameter("asphalt_normal", load(normal_path))
 	else:
 		var fallback := StandardMaterial3D.new()
 		fallback.albedo_color = Color(0.20, 0.21, 0.22)
