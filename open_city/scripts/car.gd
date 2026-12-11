@@ -23,6 +23,7 @@ var vehicle_camera_yaw := 0.0
 var vehicle_camera_pitch := deg_to_rad(-16.0)
 
 func _ready() -> void:
+	set_physics_process(true)
 	var vehicle_model := get_node_or_null("DetailedVehicle")
 	if vehicle_model != null:
 		for part_name in ["wheel_FL", "wheel_FR", "wheel_RL", "wheel_RR"]:
@@ -125,6 +126,7 @@ func rotate_vehicle_camera(relative_motion: Vector2) -> void:
 
 func set_driver(player: Node) -> void:
 	driver = player
+	set_physics_process(true)
 	$Camera3D.current = true
 
 func remove_driver() -> void:
