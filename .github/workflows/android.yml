@@ -94,23 +94,23 @@ jobs:
         run: |
           set +e
           mkdir -p build
-          godot --headless --verbose --path arena_strike --export-debug "Android" build/ArenaStrike.apk
+          godot --headless --verbose --path arena_strike --export-debug "Android" "$GITHUB_WORKSPACE/build/ArenaStrike.apk"
           export_status=$?
           echo "GODOT_EXPORT_EXIT=$export_status"
 
           # Verify the artifact independently of Godot's shutdown status.
           # Some Godot 4.3 builds emit an orphan StringName diagnostic at exit
           # even after successfully exporting and signing the APK.
-          if [ ! -s build/ArenaStrike.apk ]; then
+          if [ ! -s "$GITHUB_WORKSPACE/build/ArenaStrike.apk" ]; then
             echo "::error::Godot did not produce a non-empty APK."
             exit 1
           fi
-          unzip -t build/ArenaStrike.apk >/dev/null
+          unzip -t "$GITHUB_WORKSPACE/build/ArenaStrike.apk" >/dev/null
           zip_status=$?
           echo "APK_ZIP_CHECK_EXIT=$zip_status"
           if [ "$zip_status" -ne 0 ]; then exit "$zip_status"; fi
 
-          apksigner verify --verbose build/ArenaStrike.apk
+          apksigner verify --verbose "$GITHUB_WORKSPACE/build/ArenaStrike.apk"
           signature_status=$?
           echo "APK_SIGNATURE_CHECK_EXIT=$signature_status"
           if [ "$signature_status" -ne 0 ]; then exit "$signature_status"; fi
@@ -118,7 +118,7 @@ jobs:
           if [ "$export_status" -ne 0 ]; then
             echo "::warning::Godot exited $export_status after producing an APK that passed ZIP and signature checks."
           fi
-          ls -lh build/ArenaStrike.apk
+          ls -lh "$GITHUB_WORKSPACE/build/ArenaStrike.apk"
           exit 0
 
       - name: Upload Arena Strike APK
