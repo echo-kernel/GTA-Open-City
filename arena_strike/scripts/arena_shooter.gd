@@ -335,8 +335,9 @@ func _physics_process(delta: float) -> void:
 		# Rocket fuel only recharges while grounded; no infinite mid-air hover loop.
 		if _on_ground():
 			jet_fuel = minf(100.0, jet_fuel + 24.0 * delta)
+	if not _on_ground():
 		# Preserve a little horizontal momentum while airborne, with responsive air steering.
-			player_vel.x = move_toward(player_vel.x, axis * PLAYER_SPEED * 0.72, 520.0 * delta)
+		player_vel.x = move_toward(player_vel.x, axis * PLAYER_SPEED * 0.72, 520.0 * delta)
 	_move_actor(player_pos, player_vel, delta, true)
 	if fire_held or Input.is_action_pressed("ui_select"):
 		if fire_cooldown <= 0.0 and not reloading:
