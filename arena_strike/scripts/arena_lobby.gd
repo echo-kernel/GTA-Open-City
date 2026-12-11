@@ -1,7 +1,7 @@
 extends Control
 
 const MAPS := ["Training Base", "Desert Fort", "Jungle Ruins", "Ice Station"]
-const MODES := ["Survival", "Free For All", "Team Battle", "Capture the Flag"]
+const MODES := ["Survival", "Free For All", "Team Battle", "Capture the Flag", "VIP Escort"]
 
 var selected_map := 0
 var selected_mode := 0
@@ -67,6 +67,7 @@ func _build_ui() -> void:
 	_add_choice(mode_row, "FREE FOR ALL", func(): _set_mode(1))
 	_add_choice(mode_row, "TEAM BATTLE", func(): _set_mode(2))
 	_add_choice(mode_row, "CAPTURE FLAG", func(): _set_mode(3))
+	_add_choice(mode_row, "VIP ESCORT", func(): _set_mode(4))
 
 	content.add_child(_section_label("BATTLE MAP"))
 	map_label = _value_label(MAPS[selected_map])
