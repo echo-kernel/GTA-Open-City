@@ -1,4 +1,5 @@
 name: Build Main Game - Open Theft Auto Android APK
+# Android SDK setup action v4 avoids the retired SDK tools package.
 
 on:
   push:
