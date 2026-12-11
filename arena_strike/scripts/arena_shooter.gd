@@ -297,8 +297,7 @@ func _physics_process(delta: float) -> void:
 	player_vel.y += GRAVITY * delta
 	if Input.is_action_just_pressed("ui_accept") and _on_ground():
 		player_vel.y = JUMP_SPEED
-	if jet_held or Input.is_action_pressed("ui_up"):
-		if jet_fuel > 0.0:
+	if jet_held or Input.is_action_pressed("ui_up"):		if jet_fuel > 0.0:
 			player_vel.y = move_toward(player_vel.y, -440.0, 1250.0 * delta)
 			jet_fuel = maxf(0.0, jet_fuel - 36.0 * delta)
 	else:
@@ -843,33 +842,80 @@ func _draw() -> void:
 		draw_rect(Rect2(camera_x, 0, view.x, view.y), Color(0.01, 0.02, 0.04, 0.68))
 
 func _draw_fighter(p: Vector2, direction: float, tint: Color, hp: int, flashing := false) -> void:
-	var c := tint if not flashing or Engine.get_process_frames() % 4 < 2 else Color.WHITE
-	var side := signf(direction)
-	draw_rect(Rect2(p + Vector2(-17 * side, -16), Vector2(10, 26)), Color(0.12, 0.16, 0.20))
-	draw_rect(Rect2(p + Vector2(-12, 8), Vector2(9, 20)), Color(0.16, 0.19, 0.23))
-	draw_rect(Rect2(p + Vector2(3, 8), Vector2(9, 20)), Color(0.16, 0.19, 0.23))
-	if p.y < FLOOR_Y - 48:
-		var flame := 12.0 + sin(float(Engine.get_process_frames()) * 0.55) * 5.0
-		draw_colored_polygon(PackedVector2Array([p + Vector2(-8, 28), p + Vector2(-3, 28), p + Vector2(-5, 28 + flame)]), Color(1.0, 0.55, 0.12, 0.9))
-		draw_colored_polygon(PackedVector2Array([p + Vector2(5, 28), p + Vector2(10, 28), p + Vector2(8, 28 + flame)]), Color(1.0, 0.55, 0.12, 0.9))
-	draw_line(p + Vector2(-7, 10), p + Vector2(-13, 38), Color(0.055, 0.075, 0.095), 10)
-	draw_line(p + Vector2(7, 10), p + Vector2(13, 38), Color(0.055, 0.075, 0.095), 10)
-	draw_line(p + Vector2(-13, 38), p + Vector2(-18, 40), Color(0.025, 0.035, 0.045), 10)
-	draw_line(p + Vector2(13, 38), p + Vector2(18, 40), Color(0.025, 0.035, 0.045), 10)
-	draw_rect(Rect2(p + Vector2(-18, -19), Vector2(36, 31)), c.darkened(0.24))
-	draw_rect(Rect2(p + Vector2(-13, -23), Vector2(26, 34)), c)
-	draw_colored_polygon(PackedVector2Array([p + Vector2(-13, -17), p + Vector2(0, -22), p + Vector2(13, -17), p + Vector2(10, 3), p + Vector2(-10, 3)]), c.lightened(0.12))
-	draw_line(p + Vector2(-9, -7), p + Vector2(9, -7), c.darkened(0.3), 2)
-	draw_rect(Rect2(p + Vector2(-16, 8), Vector2(32, 5)), Color(0.055, 0.075, 0.095))
-	draw_circle(p + Vector2(0, -31), 14, Color(0.66, 0.48, 0.36))
-	draw_circle(p + Vector2(0, -35), 15, c.darkened(0.38))
-	draw_rect(Rect2(p + Vector2(-14, -35), Vector2(28, 8)), c.lightened(0.25))
-	draw_rect(Rect2(p + Vector2(2 * side - 8, -33), Vector2(15, 7)), Color(0.08, 0.24, 0.31))
-	draw_line(p + Vector2(9 * side, -11), p + Vector2(27 * side, -18), Color(0.10, 0.13, 0.17), 8)
-	draw_line(p + Vector2(27 * side, -18), p + Vector2(42 * side, -18), Color(0.035, 0.05, 0.065), 6)
-	draw_line(p + Vector2(12 * side, -14), p + Vector2(30 * side, -21), c.lightened(0.18), 2)
-	draw_rect(Rect2(p + Vector2(-19, -56), Vector2(38, 5)), Color(0.06, 0.07, 0.09))
-	draw_rect(Rect2(p + Vector2(-19, -56), Vector2(38 * clampf(float(hp) / 100.0, 0, 1), 5)), Color(0.20, 0.92, 0.43))
+	# Original hand-drawn military sprite: layered silhouette, gear, limbs,
+	# helmet, visor, backpack, weapon and animated rocket exhaust.
+	var frame := Engine.get_process_frames()
+	var c := tint if not flashing or frame % 4 < 2 else Color(1.0, 0.96, 0.82)
+	var side := -1.0 if direction < 0.0 else 1.0
+	var airborne := p.y < FLOOR_Y - 48.0
+	var run_phase := sin(float(frame) * 0.24) if not airborne else 0.0
+	var leg_a := Vector2(-7.0 + run_phase * 7.0, 12.0)
+	var leg_b := Vector2(7.0 - run_phase * 7.0, 12.0)
+	var boot := Color(0.075, 0.085, 0.095)
+	var outline := Color(0.035, 0.045, 0.052)
+	var cloth := c.darkened(0.22)
+	var metal := Color(0.19, 0.23, 0.25)
+	# Ground shadow / airborne separation.
+	draw_set_transform(p, 0.0, Vector2(side, 1.0))
+	if not airborne:
+		draw_ellipse(Vector2(0, 43), Vector2(25, 5), Color(0.015, 0.025, 0.03, 0.42))
+	# Backpack and rocket unit.
+	draw_rect(Rect2(-20, -19, 9, 30), outline)
+	draw_rect(Rect2(-19, -18, 7, 25), metal)
+	draw_rect(Rect2(-21, -10, 3, 12), Color(0.42, 0.48, 0.48))
+	draw_rect(Rect2(-20, 4, 8, 5), Color(0.08, 0.10, 0.11))
+	draw_circle(Vector2(-16, 11), 3.0, Color(0.32, 0.38, 0.40))
+	if airborne:
+		var pulse := 1.0 + sin(float(frame) * 0.72) * 0.25
+		draw_colored_polygon(PackedVector2Array([Vector2(-18, 14), Vector2(-11, 14), Vector2(-14, 14 + 18 * pulse)]), Color(1.0, 0.42, 0.08, 0.95))
+		draw_colored_polygon(PackedVector2Array([Vector2(-17, 14), Vector2(-12, 14), Vector2(-14, 14 + 11 * pulse)]), Color(1.0, 0.82, 0.28, 0.98))
+	# Legs, knee pads and heavy boots.
+	draw_line(leg_a, Vector2(-10 + run_phase * 11, 29), outline, 10.0, true)
+	draw_line(leg_b, Vector2(11 - run_phase * 11, 29), outline, 10.0, true)
+	draw_line(leg_a, Vector2(-10 + run_phase * 11, 28), cloth, 6.0, true)
+	draw_line(leg_b, Vector2(11 - run_phase * 11, 28), cloth, 6.0, true)
+	draw_circle(Vector2(-9 + run_phase * 11, 22), 4.0, metal)
+	draw_circle(Vector2(10 - run_phase * 11, 22), 4.0, metal)
+	draw_line(Vector2(-10 + run_phase * 11, 29), Vector2(-17 + run_phase * 11, 34), boot, 8.0, true)
+	draw_line(Vector2(11 - run_phase * 11, 29), Vector2(18 - run_phase * 11, 34), boot, 8.0, true)
+	draw_line(Vector2(-15 + run_phase * 11, 35), Vector2(-5 + run_phase * 11, 35), Color(0.22, 0.25, 0.26), 2.0)
+	draw_line(Vector2(13 - run_phase * 11, 35), Vector2(22 - run_phase * 11, 35), Color(0.22, 0.25, 0.26), 2.0)
+	# Torso silhouette, armor vest and straps.
+	draw_colored_polygon(PackedVector2Array([Vector2(-14, -21), Vector2(-10, -26), Vector2(9, -26), Vector2(15, -18), Vector2(12, 10), Vector2(-12, 10)]), outline)
+	draw_colored_polygon(PackedVector2Array([Vector2(-11, -22), Vector2(-7, -24), Vector2(8, -23), Vector2(12, -16), Vector2(10, 7), Vector2(-10, 7)]), c)
+	draw_colored_polygon(PackedVector2Array([Vector2(-8, -20), Vector2(7, -20), Vector2(10, 5), Vector2(-8, 5)]), cloth)
+	draw_line(Vector2(-8, -18), Vector2(7, 5), Color(0.08, 0.10, 0.11), 3.0)
+	draw_line(Vector2(8, -18), Vector2(-7, 5), Color(0.08, 0.10, 0.11), 2.0)
+	draw_rect(Rect2(-11, -5, 22, 5), Color(0.07, 0.085, 0.09))
+	draw_rect(Rect2(-3, -6, 7, 7), Color(0.48, 0.42, 0.25))
+	# Shoulder pads and arms holding a rifle.
+	draw_circle(Vector2(10, -17), 6.0, outline)
+	draw_circle(Vector2(10, -17), 4.3, c.lightened(0.12))
+	draw_line(Vector2(10, -15), Vector2(21, -10), outline, 8.0, true)
+	draw_line(Vector2(10, -15), Vector2(21, -10), cloth, 5.0, true)
+	draw_circle(Vector2(21, -10), 3.5, Color(0.20, 0.22, 0.22))
+	draw_line(Vector2(-10, -16), Vector2(-15, -7), outline, 7.0, true)
+	draw_line(Vector2(-10, -16), Vector2(-15, -7), c.darkened(0.12), 4.0, true)
+	# Helmet, brim, goggles and face.
+	draw_circle(Vector2(0, -34), 12.5, Color(0.58, 0.39, 0.28))
+	draw_colored_polygon(PackedVector2Array([Vector2(-13, -35), Vector2(-12, -44), Vector2(-7, -50), Vector2(5, -51), Vector2(12, -45), Vector2(14, -36), Vector2(8, -32), Vector2(-9, -32)]), outline)
+	draw_colored_polygon(PackedVector2Array([Vector2(-11, -37), Vector2(-9, -45), Vector2(-5, -48), Vector2(5, -48), Vector2(10, -43), Vector2(12, -37)]), c.darkened(0.10))
+	draw_line(Vector2(-12, -37), Vector2(14, -37), Color(0.78, 0.68, 0.38), 3.0, true)
+	draw_rect(Rect2(2, -39, 11, 5), Color(0.055, 0.15, 0.19))
+	draw_rect(Rect2(4, -38, 4, 2), Color(0.28, 0.72, 0.78))
+	draw_circle(Vector2(-7, -34), 2.0, Color(0.72, 0.50, 0.36))
+	# Distinct weapon profile with barrel, receiver, grip and magazine.
+	draw_line(Vector2(17, -12), Vector2(29, -18), outline, 7.0, true)
+	draw_line(Vector2(25, -18), Vector2(48, -18), outline, 5.0, true)
+	draw_line(Vector2(28, -18), Vector2(49, -18), Color(0.12, 0.15, 0.17), 2.2, true)
+	draw_rect(Rect2(27, -22, 13, 7), metal)
+	draw_rect(Rect2(31, -24, 6, 3), Color(0.36, 0.42, 0.43))
+	draw_line(Vector2(34, -14), Vector2(36, -7), outline, 3.0, true)
+	draw_line(Vector2(44, -18), Vector2(52, -18), Color(0.035, 0.045, 0.05), 2.0, true)
+	# Health indicator remains readable above the fighter.
+	draw_set_transform(Vector2.ZERO)
+	draw_rect(Rect2(p + Vector2(-19, -61), Vector2(38, 4)), Color(0.025, 0.035, 0.04, 0.9))
+	draw_rect(Rect2(p + Vector2(-19, -61), Vector2(38 * clampf(float(hp) / 100.0, 0.0, 1.0), 4)), Color(0.20, 0.92, 0.43))
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
