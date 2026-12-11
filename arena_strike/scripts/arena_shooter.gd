@@ -34,7 +34,7 @@ var fuel_bar: ProgressBar
 var left_stick: Control
 var right_stick: Control
 var match_over := false
-var weapon_index := 1
+var weapon_index := 2
 var weapon_mag := 30
 var weapon_reserve := 180
 var reloading := false
@@ -184,18 +184,18 @@ func _make_stick(title: String, a: Vector2, b: Vector2, layer: CanvasLayer, is_a
 					fire_held = false
 				else:
 					move_axis = 0
-			elif event is InputEventScreenDrag and bool(pad.get_meta("active", false)):
-				_update_stick(pad, event.position, is_aim)
-			elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-				pad.set_meta("active", event.pressed)
-				if not event.pressed:
-					if is_aim:
-						aim_active = false
-						fire_held = false
-					else:
-						move_axis = 0
-			elif event is InputEventMouseMotion and bool(pad.get_meta("active", false)):
-				_update_stick(pad, event.position, is_aim)
+		elif event is InputEventScreenDrag and bool(pad.get_meta("active", false)):
+			_update_stick(pad, event.position, is_aim)
+		elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+			pad.set_meta("active", event.pressed)
+			if not event.pressed:
+				if is_aim:
+					aim_active = false
+					fire_held = false
+				else:
+					move_axis = 0
+		elif event is InputEventMouseMotion and bool(pad.get_meta("active", false)):
+			_update_stick(pad, event.position, is_aim)
 		pad.queue_redraw()
 	)
 	layer.add_child(pad)
