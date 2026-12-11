@@ -20,11 +20,16 @@ func _run() -> void:
 		quit(1)
 		return
 	lobby_node.queue_free()
+	ArenaSession.selected_mode = "Team Battle"
 	var game := arena.instantiate()
 	root.add_child(game)
 	await process_frame
 	if game.get("player_health") == null or game.get("platforms") == null:
 		push_error("ARENA_SMOKE_FAILED: arena state not initialized")
+		quit(1)
+		return
+	if (game.get("allies") as Array).size() != 3:
+		push_error("ARENA_SMOKE_FAILED: Team Battle allied squad not initialized")
 		quit(1)
 		return
 	if (game.get("platforms") as Array).size() < 4:
