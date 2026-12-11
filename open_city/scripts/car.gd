@@ -21,6 +21,8 @@ var auto_route := PackedVector3Array()
 var auto_route_index := 0
 var vehicle_camera_yaw := 0.0
 var vehicle_camera_pitch := deg_to_rad(-16.0)
+var physics_ticks := 0
+var last_throttle := 0.0
 
 func _ready() -> void:
 	set_physics_process(true)
@@ -37,6 +39,7 @@ func _ready() -> void:
 		steering_wheel = vehicle_model.find_child("steering_wheel", true, false) as Node3D
 
 func _physics_process(delta: float) -> void:
+	physics_ticks += 1
 	if not is_on_floor():
 		velocity.y -= gravity * delta
 
@@ -67,6 +70,7 @@ func _physics_process(delta: float) -> void:
 		throttle = 0.62
 	else:
 		throttle = 0.0
+	last_throttle = throttle
 
 	if driver != null and absf(speed) > 0.5 and fuel > 0.0:
 		fuel = maxf(0.0, fuel - absf(speed) * delta / 900.0)
@@ -126,6 +130,8 @@ func rotate_vehicle_camera(relative_motion: Vector2) -> void:
 
 func set_driver(player: Node) -> void:
 	driver = player
+	physics_ticks = 0
+	last_throttle = 0.0
 	set_physics_process(true)
 	$Camera3D.current = true
 
