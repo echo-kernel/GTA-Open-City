@@ -40,7 +40,7 @@ func _capture() -> void:
 			game.queue_free()
 			quit(1)
 			return
-		var file_name := "ArenaStrike-" + map_name.to_lower().replace(" ", "-") + ".png"
+		var file_name: String = "ArenaStrike-" + map_name.to_lower().replace(" ", "-") + ".png"
 		var output_path := output_dir.path_join(file_name)
 		var save_error := screenshot.save_png(output_path)
 		if save_error != OK:
