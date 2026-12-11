@@ -217,7 +217,7 @@ func _update_stick(pad: Control, p: Vector2, is_aim: bool) -> void:
 func _add_hold_button(parent: Control, caption: String, callback: Callable) -> void:
 	var button := Button.new()
 	button.text = caption
-	button.custom_minimum_size = Vector2(94, 58)
+	button.custom_minimum_size = Vector2(76, 54)
 	button.focus_mode = Control.FOCUS_NONE
 	button.button_down.connect(func(): callback.call(true))
 	button.button_up.connect(func(): callback.call(false))
@@ -292,10 +292,18 @@ func _physics_process(delta: float) -> void:
 	if match_time <= 0.0:
 		match_over = true
 	if player_health <= 0 and not match_over:
-		match_over = true
+		deaths += 1
+		if ArenaSession.selected_mode == "Survival":
+			match_over = true
+		else:
+			player_health = 100
+			player_pos = Vector2(clampf(player_pos.x - 180.0, 120.0, ARENA_WIDTH - 120.0), FLOOR_Y - 44.0)
+			player_vel = Vector2.ZERO
+			invulnerability = 2.0
 		health_bar.value = player_health
 		fuel_bar.value = jet_fuel
-		status_label.text = "MATCH OVER • KILLS %d • DEATHS %d • SCORE %d" % [kills, deaths, score]
+		if match_over:
+			status_label.text = "MATCH OVER • KILLS %d • DEATHS %d • SCORE %d" % [kills, deaths, score]
 	else:
 		health_bar.value = player_health
 		fuel_bar.value = jet_fuel
@@ -546,6 +554,14 @@ func _draw() -> void:
 		draw_rect(Rect2(platform.position, Vector2(platform.size.x, 7)), Color(0.36, 0.78, 0.76))
 		for seam in range(int(platform.size.x / 90.0)):
 			draw_line(platform.position + Vector2(seam * 90.0 + 8, 9), platform.position + Vector2(seam * 90.0 + 8, platform.size.y - 2), Color(0.08, 0.12, 0.15, 0.45), 2)
+	if ArenaSession.selected_mode == "Capture the Flag":
+		draw_line(Vector2(115, FLOOR_Y - 48), Vector2(115, FLOOR_Y - 120), Color(0.78, 0.82, 0.9), 4)
+		draw_colored_polygon(PackedVector2Array([Vector2(118,FLOOR_Y-118),Vector2(162,FLOOR_Y-104),Vector2(118,FLOOR_Y-88)]), Color(0.18,0.55,1.0))
+		if not flag_carried:
+			draw_line(flag_pos + Vector2(0,8), flag_pos + Vector2(0,-66), Color(0.78,0.82,0.9), 4)
+			draw_colored_polygon(PackedVector2Array([flag_pos+Vector2(3,-64),flag_pos+Vector2(48,-51),flag_pos+Vector2(3,-37)]), Color(1.0,0.25,0.2))
+		else:
+			draw_colored_polygon(PackedVector2Array([player_pos+Vector2(-8,-72),player_pos+Vector2(32,-61),player_pos+Vector2(-8,-50)]), Color(1.0,0.25,0.2))
 	for e in enemies:
 		_draw_fighter(e.pos, float(e.facing), Color(0.88, 0.28, 0.24), int(e.hp))
 	_draw_fighter(player_pos, facing, Color(0.18, 0.68, 0.95), player_health, invulnerability > 0)
