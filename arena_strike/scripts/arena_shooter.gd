@@ -909,7 +909,7 @@ func _draw() -> void:
 		_draw_fighter(ally.pos, float(ally.facing), ally_color, int(ally.hp), false, Vector2(float(ally.facing), 0), false, absf(float(ally.vel.x)) > 12.0)
 	for e in enemies:
 		_draw_fighter(e.pos, float(e.facing), Color(0.88, 0.28, 0.24), int(e.hp), false, Vector2(float(e.facing), 0), false, absf(float(e.vel.x)) > 12.0)
-	_draw_fighter(player_pos + Vector2(-facing * recoil, 0), facing, Color(0.18, 0.68, 0.95), player_health, invulnerability > 0, aim_vector if aim_active else Vector2(facing, 0), jet_active, absf(axis) > 0.05, weapon_anim_time, reloading)
+	_draw_fighter(player_pos + Vector2(-facing * recoil, 0), facing, Color(0.18, 0.68, 0.95), player_health, invulnerability > 0, aim_vector if aim_active else Vector2(facing, 0), jet_active, absf(player_vel.x) > 12.0, weapon_anim_time, reloading)
 	if muzzle_flash_timer > 0.0:
 		var aim_dir := (aim_vector if aim_active else Vector2(facing, 0)).normalized()
 		var flash_scale := muzzle_flash_timer / 0.075
@@ -951,8 +951,8 @@ func _draw() -> void:
 		if effect_kind == "spark":
 			for ray in range(6):
 				var angle := TAU * float(ray) / 6.0
-				var start := fx.pos + Vector2.RIGHT.rotated(angle) * radius * 0.25
-				var finish := fx.pos + Vector2.RIGHT.rotated(angle) * (radius + 8.0)
+				var start: Vector2 = fx.pos + Vector2.RIGHT.rotated(angle) * radius * 0.25
+				var finish: Vector2 = fx.pos + Vector2.RIGHT.rotated(angle) * (radius + 8.0)
 				draw_line(start, finish, Color(1.0, 0.82, 0.38, 1.0 - progress), 2.0, true)
 		elif effect_kind == "hit":
 			draw_circle(fx.pos, radius * 0.45, Color(1.0, 0.48, 0.20, 0.45 * (1.0 - progress)))
