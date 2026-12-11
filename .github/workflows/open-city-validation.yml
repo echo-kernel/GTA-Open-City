@@ -25,10 +25,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
       - name: Install asset utilities
         run: |
           apt-get update
-          apt-get install -y curl unzip python3 imagemagick nodejs npm
+          apt-get install -y curl unzip python3 imagemagick
           npm install --global gltfpack @gltf-transform/cli
 
       - name: Download and optimize Open City assets
