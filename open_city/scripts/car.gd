@@ -18,6 +18,8 @@ var steering_wheel: Node3D
 var auto_drive := false
 var auto_route := PackedVector3Array()
 var auto_route_index := 0
+var vehicle_camera_yaw := 0.0
+var vehicle_camera_pitch := deg_to_rad(-16.0)
 
 func _ready() -> void:
 	var vehicle_model := get_node_or_null("DetailedVehicle")
@@ -77,10 +79,13 @@ func _physics_process(delta: float) -> void:
 		var speed_factor := clampf(absf(speed) / 5.0, 0.18, 1.0)
 		rotate_y(-steering_input * turn_speed * speed_factor * delta * signf(speed))
 
+	if driver != null and Input.is_action_pressed("handbrake"):
+		speed = move_toward(speed, 0.0, brake_deceleration * 1.35 * delta)
 	var forward := -global_transform.basis.z
 	var planar_velocity := Vector3(velocity.x, 0.0, velocity.z)
 	var lateral_velocity := planar_velocity - forward * planar_velocity.dot(forward)
-	lateral_velocity = lateral_velocity.move_toward(Vector3.ZERO, lateral_grip * delta)
+	var grip := lateral_grip * 0.28 if driver != null and Input.is_action_pressed("handbrake") else lateral_grip
+	lateral_velocity = lateral_velocity.move_toward(Vector3.ZERO, grip * delta)
 	velocity.x = forward.x * speed + lateral_velocity.x
 	velocity.z = forward.z * speed + lateral_velocity.z
 
@@ -104,6 +109,14 @@ func animate_vehicle_parts(delta: float, steering_input: float) -> void:
 		steer.rotation.y = -steering_input * 0.45
 	if steering_wheel != null:
 		steering_wheel.rotation.z = steering_input * 0.55
+
+func rotate_vehicle_camera(relative_motion: Vector2) -> void:
+	vehicle_camera_yaw = clampf(vehicle_camera_yaw - relative_motion.x * 0.003, -1.25, 1.25)
+	vehicle_camera_pitch = clampf(vehicle_camera_pitch - relative_motion.y * 0.0025, deg_to_rad(-32.0), deg_to_rad(-5.0))
+	var camera_node := get_node_or_null("Camera3D") as Camera3D
+	if camera_node != null:
+		camera_node.position = Vector3(0.0, 3.3, 7.5).rotated(Vector3.UP, vehicle_camera_yaw)
+		camera_node.rotation = Vector3(vehicle_camera_pitch, vehicle_camera_yaw, 0.0)
 
 func set_driver(player: Node) -> void:
 	driver = player
