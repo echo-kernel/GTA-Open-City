@@ -308,6 +308,20 @@ func make_material(color: Color, roughness := 0.9) -> StandardMaterial3D:
 	material.roughness = roughness
 	return material
 
+func make_surface_shader(path: String, color: Color) -> ShaderMaterial:
+	var shader := load(path) as Shader
+	if shader == null:
+		push_warning("Surface shader unavailable: " + path)
+		var fallback := ShaderMaterial.new()
+		return fallback
+	var material := ShaderMaterial.new()
+	material.shader = shader
+	if path.ends_with("concrete_detail.gdshader"):
+		material.set_shader_parameter("concrete_color", color)
+	elif path.ends_with("sand_detail.gdshader"):
+		material.set_shader_parameter("sand_color", color)
+	return material
+
 func add_box(parent: Node3D, pos: Vector3, size: Vector3, material: Material, collision := true) -> StaticBody3D:
 	var body := StaticBody3D.new()
 	body.position = pos
@@ -332,18 +346,20 @@ func add_road_surface(pos: Vector3, size: Vector2, rotation_y := 0.0) -> void:
 	plane.size = size
 	plane.subdivide_width = 12
 	plane.subdivide_depth = 12
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.72, 0.72, 0.72)
-	mat.roughness = 0.96
+	var mat := make_surface_shader("res://shaders/asphalt_detail.gdshader", Color(0.20, 0.21, 0.22))
 	var asphalt_path := "res://assets/road_color.jpg"
 	var normal_path := "res://assets/road_normal.jpg"
-	if ResourceLoader.exists(asphalt_path):
-		mat.albedo_texture = load(asphalt_path)
-		mat.uv1_scale = Vector3(size.x / 7.5, size.y / 7.5, 1)
-	if ResourceLoader.exists(normal_path):
-		mat.normal_enabled = true
-		mat.normal_texture = load(normal_path)
-		mat.normal_scale = 0.45
+	if mat.shader != null:
+		mat.set_shader_parameter("asphalt_tint", Color(0.20, 0.21, 0.22, 1.0))
+		if ResourceLoader.exists(asphalt_path):
+			mat.set_shader_parameter("asphalt_texture", load(asphalt_path))
+		if ResourceLoader.exists(normal_path):
+			mat.set_shader_parameter("asphalt_normal", load(normal_path))
+	else:
+		var fallback := StandardMaterial3D.new()
+		fallback.albedo_color = Color(0.20, 0.21, 0.22)
+		fallback.roughness = 0.96
+		mat = fallback
 	plane.material = mat
 	road.mesh = plane
 	road.position = pos
@@ -351,12 +367,12 @@ func add_road_surface(pos: Vector3, size: Vector2, rotation_y := 0.0) -> void:
 	add_child(road)
 
 func create_island_coast() -> void:
-	var sand := make_material(Color(0.78, 0.68, 0.48), 0.95)
+	var sand := make_surface_shader("res://shaders/sand_detail.gdshader", Color(0.72, 0.61, 0.42))
 	var water_material := StandardMaterial3D.new()
-	water_material.albedo_color = Color(0.025, 0.24, 0.38, 0.92)
-	water_material.roughness = 0.24
-	water_material.metallic = 0.12
-	water_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	water_material.albedo_color = Color(0.018, 0.19, 0.31)
+	water_material.roughness = 0.16
+	water_material.metallic = 0.18
+	water_material.metallic_specular = 0.65
 	var ocean := MeshInstance3D.new()
 	ocean.name = "SurroundingOcean"
 	var ocean_mesh := PlaneMesh.new()
@@ -418,7 +434,7 @@ func generate_city() -> void:
 	var ground_mat := make_material(Color(0.20, 0.25, 0.19))
 	add_box(self, Vector3(0, -1.0, 0), Vector3(400, 2.0, 400), ground_mat)
 	create_island_coast()
-	var concrete := make_material(Color(0.42, 0.43, 0.42))
+	var concrete := make_surface_shader("res://shaders/concrete_detail.gdshader", Color(0.43, 0.44, 0.42))
 	for i in range(-4, 5):
 		var lane_pos := float(i * 40)
 		add_road_surface(Vector3(0, 0.025, lane_pos), Vector2(400, 13))
