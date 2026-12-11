@@ -72,6 +72,9 @@ jobs:
       - name: Import Arena Strike Godot project
         run: godot --headless --path arena_strike --editor --import --quit
 
+      - name: Run Arena Strike startup check
+        run: godot --headless --path arena_strike --script res://tools/arena_smoke.gd
+
       - name: Capture actual rendered gameplay screenshot
         env:
           LIBGL_ALWAYS_SOFTWARE: "1"
@@ -85,9 +88,6 @@ jobs:
           path: build/screenshots/*.png
           if-no-files-found: error
           retention-days: 14
-
-      - name: Run Arena Strike startup check
-        run: godot --headless --path arena_strike --script res://tools/arena_smoke.gd
 
       - name: Export and verify the single-game Android APK
         shell: bash
