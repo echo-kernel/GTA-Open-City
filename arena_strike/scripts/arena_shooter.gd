@@ -55,6 +55,8 @@ var timer_label: Label
 var flag_pos := Vector2(2050, FLOOR_Y - 54)
 var flag_carried := false
 var flag_captures := 0
+var vip_escort_progress := 0.0
+var vip_failed := false
 var muzzle_flash_timer := 0.0
 var recoil := 0.0
 const WEAPONS := [
@@ -246,13 +248,17 @@ func _spawn_wave() -> void:
 		count = 5
 	elif str(get_node("/root/ArenaSession").get("selected_mode")) == "Team Battle":
 		count = 6
-	elif str(get_node("/root/ArenaSession").get("selected_mode")) == "Capture the Flag":
+	elif str(get_node("/root/ArenaSession").get("selected_mode")) == "Capture the Flag" or str(get_node("/root/ArenaSession").get("selected_mode")) == "VIP Escort":
 		count = 6
 	for i in range(count):
 		enemies.append({"pos": Vector2(700 + i * 145, FLOOR_Y - 44), "vel": Vector2.ZERO, "hp": 60 + wave * 5, "cool": randf_range(0.4, 1.4), "facing": -1.0})
-	if str(get_node("/root/ArenaSession").get("selected_mode")) == "Team Battle" or str(get_node("/root/ArenaSession").get("selected_mode")) == "Capture the Flag":
+	var mode := str(get_node("/root/ArenaSession").get("selected_mode"))
+	if mode == "Team Battle" or mode == "Capture the Flag" or mode == "VIP Escort":
 		for i in range(3):
-			allies.append({"pos": Vector2(90 + i * 75, FLOOR_Y - 44), "vel": Vector2.ZERO, "hp": 100, "cool": randf_range(0.3, 1.0), "facing": 1.0})
+			var squad_member := {"pos": Vector2(90 + i * 75, FLOOR_Y - 44), "vel": Vector2.ZERO, "hp": 100, "cool": randf_range(0.3, 1.0), "facing": 1.0}
+			if mode == "VIP Escort" and i == 0:
+				squad_member["role"] = "VIP"
+			allies.append(squad_member)
 
 func _physics_process(delta: float) -> void:
 	if match_over:
@@ -306,6 +312,7 @@ func _physics_process(delta: float) -> void:
 	_update_pickups()
 	_update_hit_fx(delta)
 	_update_capture_flag()
+	_update_vip_objective(delta)
 	camera_x = clampf(player_pos.x - get_viewport_rect().size.x * 0.5, 0.0, ARENA_WIDTH - get_viewport_rect().size.x)
 	if enemies.is_empty():
 		wave += 1
@@ -462,7 +469,7 @@ func _update_allies(delta: float) -> void:
 		ally.pos = ally_actor.pos
 		ally.vel = ally_actor.vel
 		ally.cool -= delta
-		if ally.cool <= 0.0 and best_distance < 850.0:
+		if ally.cool <= 0.0 and best_distance < 850.0 and str(ally.get("role", "")) != "VIP":
 			var aim: Vector2 = (target.pos + Vector2(0, -18) - ally.pos + Vector2(0, -20)).normalized()
 			bullets.append({"pos": ally.pos + Vector2(0, -20), "vel": aim * 900.0, "enemy": false, "life": 1.8, "damage": 18})
 			ally.cool = randf_range(0.55, 0.95)
@@ -509,6 +516,10 @@ func _update_projectiles(delta: float) -> void:
 			if ally_hit >= 0:
 				allies[ally_hit].hp -= 8
 				if allies[ally_hit].hp <= 0:
+					if str(allies[ally_hit].get("role", "")) == "VIP":
+						vip_failed = true
+						match_over = true
+						status_label.text = "VIP ELIMINATED • MISSION FAILED"
 					allies.remove_at(ally_hit)
 				b.life = 0
 			elif b.pos.distance_to(player_pos + Vector2(0, -15)) < 38 and invulnerability <= 0:
@@ -571,6 +582,23 @@ func _update_capture_flag() -> void:
 		flag_captures += 1
 		score += 500
 		status_label.text = "FLAG CAPTURED!  %d" % flag_captures
+
+func _update_vip_objective(delta: float) -> void:
+	if str(get_node("/root/ArenaSession").get("selected_mode")) != "VIP Escort" or vip_failed or allies.is_empty():
+		return
+	var vip: Dictionary = allies[0]
+	if str(vip.get("role", "")) != "VIP":
+		return
+	var escorted := player_pos.distance_to(vip.pos) < 145.0
+	if escorted:
+		vip_escort_progress = minf(100.0, vip_escort_progress + 8.0 * delta)
+	else:
+		vip_escort_progress = maxf(0.0, vip_escort_progress - 3.0 * delta)
+	if vip_escort_progress >= 100.0:
+		match_over = true
+		status_label.text = "VIP EXTRACTED • TEAM VICTORY"
+	else:
+		status_label.text = "PROTECT VIP • EXTRACTION %d%%" % int(vip_escort_progress)
 
 func _spawn_pickup() -> void:
 	if pickups.size() >= 4:
@@ -715,7 +743,8 @@ func _draw() -> void:
 		else:
 			draw_colored_polygon(PackedVector2Array([player_pos+Vector2(-8,-72),player_pos+Vector2(32,-61),player_pos+Vector2(-8,-50)]), Color(1.0,0.25,0.2))
 	for ally in allies:
-		_draw_fighter(ally.pos, float(ally.facing), Color(0.25, 0.82, 0.48), int(ally.hp))
+		var ally_color := Color(1.0, 0.72, 0.20) if str(ally.get("role", "")) == "VIP" else Color(0.25, 0.82, 0.48)
+		_draw_fighter(ally.pos, float(ally.facing), ally_color, int(ally.hp))
 	for e in enemies:
 		_draw_fighter(e.pos, float(e.facing), Color(0.88, 0.28, 0.24), int(e.hp))
 	_draw_fighter(player_pos + Vector2(-facing * recoil, 0), facing, Color(0.18, 0.68, 0.95), player_health, invulnerability > 0)
