@@ -74,12 +74,13 @@ func _run_gameplay_checks() -> void:
 		var bus_start := bus.global_position
 		await create_timer(5.0).timeout
 		var bus_distance := Vector2(bus.global_position.x - bus_start.x, bus.global_position.z - bus_start.z).length()
-		record_check(bus_distance >= 2.0, "bus moved %.2fm in 5s (start=%s end=%s speed=%.2f velocity=%s collisions=%d)" % [bus_distance, str(bus_start), str(bus.global_position), float(bus.get("speed")), str(bus.get("velocity")), bus.get_slide_collision_count()])
+		record_check(bus_distance >= 2.0, "bus moved %.2fm in 5s (start=%s end=%s speed=%.2f ticks=%d throttle=%.2f velocity=%s collisions=%d)" % [bus_distance, str(bus_start), str(bus.global_position), float(bus.get("speed")), int(bus.get("physics_ticks")), float(bus.get("last_throttle")), str(bus.get("velocity")), bus.get_slide_collision_count()])
 	else:
 		record_check(false, "bus movement could be measured")
 
 	var player_start := player.global_position
 	Input.action_press("move_forward")
+	record_check(Input.get_action_strength("move_forward") > 0.5, "forward input action is active in headless runtime")
 	await create_timer(1.2).timeout
 	Input.action_release("move_forward")
 	var player_distance := player.global_position.distance_to(player_start)
@@ -98,7 +99,7 @@ func _run_gameplay_checks() -> void:
 		await create_timer(1.5).timeout
 		Input.action_release("move_forward")
 		var car_distance := player_car.global_position.distance_to(car_start)
-		record_check(car_distance >= 0.5, "player car moved %.2fm in 1.5s (start=%s end=%s speed=%.2f velocity=%s collisions=%d)" % [car_distance, str(car_start), str(player_car.global_position), float(player_car.get("speed")), str(player_car.get("velocity")), player_car.get_slide_collision_count()])
+		record_check(car_distance >= 0.5, "player car moved %.2fm in 1.5s (start=%s end=%s speed=%.2f throttle=%.2f physics_ticks=%d velocity=%s collisions=%d)" % [car_distance, str(car_start), str(player_car.global_position), float(player_car.get("speed")), float(player_car.get("last_throttle")), int(player_car.get("physics_ticks")), str(player_car.get("velocity")), player_car.get_slide_collision_count()])
 		player.call("leave_vehicle")
 
 	_finish()
