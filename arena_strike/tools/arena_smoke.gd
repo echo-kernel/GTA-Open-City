@@ -39,7 +39,8 @@ func _run() -> void:
 		return
 	var bot_actor: Dictionary = {"pos": Vector2(800, 300), "vel": Vector2(0, 400)}
 	game.call("_move_bot_actor", bot_actor, 0.5)
-	if float((bot_actor.pos as Vector2).y) > 350.0:
+	var bot_position: Vector2 = bot_actor["pos"]
+	if bot_position.y > 350.0:
 		push_error("ARENA_SMOKE_FAILED: bot fell through a raised platform")
 		quit(1)
 		return
