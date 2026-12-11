@@ -60,8 +60,10 @@ func _build_ui() -> void:
 	content.add_child(mode_title)
 	mode_label = _value_label(MODES[selected_mode])
 	content.add_child(mode_label)
-	var mode_row := HBoxContainer.new()
-	mode_row.add_theme_constant_override("separation", 8)
+	var mode_row := GridContainer.new()
+	mode_row.columns = 3
+	mode_row.add_theme_constant_override("h_separation", 8)
+	mode_row.add_theme_constant_override("v_separation", 8)
 	content.add_child(mode_row)
 	_add_choice(mode_row, "SURVIVAL", func(): _set_mode(0))
 	_add_choice(mode_row, "FREE FOR ALL", func(): _set_mode(1))
@@ -119,7 +121,7 @@ func _value_label(value: String) -> Label:
 	label.add_theme_color_override("font_color", Color.WHITE)
 	return label
 
-func _add_choice(parent: HBoxContainer, caption: String, action: Callable) -> void:
+func _add_choice(parent: Control, caption: String, action: Callable) -> void:
 	var button := _button(caption, Color(0.13, 0.23, 0.30))
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.custom_minimum_size.y = 48
