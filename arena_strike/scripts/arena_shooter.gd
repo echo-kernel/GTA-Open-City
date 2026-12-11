@@ -37,6 +37,8 @@ var match_over := false
 var weapon_index := 2
 var weapon_mag := 30
 var weapon_reserve := 180
+var weapon_mags: Array[int] = []
+var weapon_reserves: Array[int] = []
 var reloading := false
 var reload_left := 0.0
 var dual_wield := true
@@ -67,6 +69,11 @@ const WEAPONS := [
 func _ready() -> void:
 	get_viewport().size_changed.connect(_layout_changed)
 	_build_arena()
+	for spec in WEAPONS:
+		weapon_mags.append(int(spec.mag))
+		weapon_reserves.append(int(spec.reserve))
+	weapon_mag = weapon_mags[weapon_index]
+	weapon_reserve = weapon_reserves[weapon_index]
 	_build_ui()
 	_spawn_wave()
 	_layout_changed()
@@ -256,6 +263,8 @@ func _physics_process(delta: float) -> void:
 			var loaded: int = mini(needed, weapon_reserve)
 			weapon_mag += loaded
 			weapon_reserve -= loaded
+			weapon_mags[weapon_index] = weapon_mag
+			weapon_reserves[weapon_index] = weapon_reserve
 			reloading = false
 	fire_cooldown = maxf(0.0, fire_cooldown - delta)
 	muzzle_flash_timer = maxf(0.0, muzzle_flash_timer - delta)
@@ -383,6 +392,7 @@ func _fire_bullet(origin: Vector2, direction: Vector2) -> void:
 			var muzzle := origin + Vector2(0, 0 if hand == 0 else 8)
 			bullets.append({"pos": muzzle, "vel": shot_dir * float(weapon.speed), "enemy": false, "life": 1.7, "damage": int(weapon.damage), "rocket": weapon_index == 5})
 	weapon_mag -= 1
+	weapon_mags[weapon_index] = weapon_mag
 	muzzle_flash_timer = 0.075
 	recoil = 7.0
 
@@ -423,10 +433,12 @@ func _update_projectiles(delta: float) -> void:
 
 func _switch_weapon_button(pressed: bool) -> void:
 	if pressed:
+		weapon_mags[weapon_index] = weapon_mag
+		weapon_reserves[weapon_index] = weapon_reserve
 		weapon_index = (weapon_index + 1) % WEAPONS.size()
 		var spec: Dictionary = WEAPONS[weapon_index]
-		weapon_mag = int(spec.mag)
-		weapon_reserve = int(spec.reserve)
+		weapon_mag = weapon_mags[weapon_index]
+		weapon_reserve = weapon_reserves[weapon_index]
 		reloading = false
 		weapon_label.text = str(spec.name)
 		ammo_label.text = "%d / %d" % [weapon_mag, weapon_reserve]
@@ -491,13 +503,16 @@ func _update_pickups() -> void:
 		if player_pos.distance_to(item.pos) < 48.0:
 			match str(item.kind):
 				"WEAPON":
+					weapon_mags[weapon_index] = weapon_mag
+					weapon_reserves[weapon_index] = weapon_reserve
 					weapon_index = randi_range(1, WEAPONS.size() - 1)
 					var spec: Dictionary = WEAPONS[weapon_index]
-					weapon_mag = int(spec.mag)
-					weapon_reserve = int(spec.reserve)
+					weapon_mag = weapon_mags[weapon_index]
+					weapon_reserve = weapon_reserves[weapon_index]
 					weapon_label.text = str(spec.name)
 				"AMMO":
 					weapon_reserve += 60
+					weapon_reserves[weapon_index] = weapon_reserve
 				"HEALTH":
 					player_health = mini(100, player_health + 35)
 				"GRENADE":
