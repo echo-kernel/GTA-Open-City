@@ -21,6 +21,7 @@ var grenade_count := 3
 var grenades: Array[Dictionary] = []
 var bullets: Array[Dictionary] = []
 var enemies: Array[Dictionary] = []
+var allies: Array[Dictionary] = []
 var platforms: Array[Rect2] = []
 var score := 0
 var wave := 1
@@ -237,6 +238,7 @@ func _layout_changed() -> void:
 
 func _spawn_wave() -> void:
 	enemies.clear()
+	allies.clear()
 	var count := mini(3 + wave, 10)
 	if ArenaSession.selected_mode == "Free For All":
 		count = 5
@@ -246,6 +248,9 @@ func _spawn_wave() -> void:
 		count = 6
 	for i in range(count):
 		enemies.append({"pos": Vector2(700 + i * 145, FLOOR_Y - 44), "vel": Vector2.ZERO, "hp": 60 + wave * 5, "cool": randf_range(0.4, 1.4), "facing": -1.0})
+	if ArenaSession.selected_mode == "Team Battle" or ArenaSession.selected_mode == "Capture the Flag":
+		for i in range(3):
+			allies.append({"pos": Vector2(90 + i * 75, FLOOR_Y - 44), "vel": Vector2.ZERO, "hp": 100, "cool": randf_range(0.3, 1.0), "facing": 1.0})
 
 func _physics_process(delta: float) -> void:
 	if match_over:
@@ -293,6 +298,7 @@ func _physics_process(delta: float) -> void:
 			if weapon_mag <= 0:
 				_reload_button(true)
 	_update_enemies(delta)
+	_update_allies(delta)
 	_update_projectiles(delta)
 	_update_grenades(delta)
 	_update_pickups()
@@ -395,6 +401,32 @@ func _fire_bullet(origin: Vector2, direction: Vector2) -> void:
 	weapon_mags[weapon_index] = weapon_mag
 	muzzle_flash_timer = 0.075
 	recoil = 7.0
+
+func _update_allies(delta: float) -> void:
+	for ally in allies:
+		if enemies.is_empty():
+			continue
+		var target: Dictionary = enemies[0]
+		var best_distance := INF
+		for enemy in enemies:
+			var distance: float = ally.pos.distance_to(enemy.pos)
+			if distance < best_distance:
+				best_distance = distance
+				target = enemy
+		var direction := signf(target.pos.x - ally.pos.x)
+		ally.facing = direction if direction != 0.0 else 1.0
+		ally.vel.x = direction * (PLAYER_SPEED * 0.58) if best_distance > 230.0 else 0.0
+		ally.vel.y += GRAVITY * delta
+		var next_pos: Vector2 = ally.pos + ally.vel * delta
+		if next_pos.y >= FLOOR_Y - 44.0:
+			next_pos.y = FLOOR_Y - 44.0
+			ally.vel.y = 0.0
+		ally.pos = next_pos
+		ally.cool -= delta
+		if ally.cool <= 0.0 and best_distance < 850.0:
+			var aim := (target.pos + Vector2(0, -18) - ally.pos + Vector2(0, -20)).normalized()
+			bullets.append({"pos": ally.pos + Vector2(0, -20), "vel": aim * 900.0, "enemy": false, "life": 1.8, "damage": 18})
+			ally.cool = randf_range(0.55, 0.95)
 
 func _update_projectiles(delta: float) -> void:
 	for i in range(bullets.size() - 1, -1, -1):
@@ -596,6 +628,8 @@ func _draw() -> void:
 			draw_colored_polygon(PackedVector2Array([flag_pos+Vector2(3,-64),flag_pos+Vector2(48,-51),flag_pos+Vector2(3,-37)]), Color(1.0,0.25,0.2))
 		else:
 			draw_colored_polygon(PackedVector2Array([player_pos+Vector2(-8,-72),player_pos+Vector2(32,-61),player_pos+Vector2(-8,-50)]), Color(1.0,0.25,0.2))
+	for ally in allies:
+		_draw_fighter(ally.pos, float(ally.facing), Color(0.25, 0.82, 0.48), int(ally.hp))
 	for e in enemies:
 		_draw_fighter(e.pos, float(e.facing), Color(0.88, 0.28, 0.24), int(e.hp))
 	_draw_fighter(player_pos + Vector2(-facing * recoil, 0), facing, Color(0.18, 0.68, 0.95), player_health, invulnerability > 0)
