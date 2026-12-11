@@ -157,14 +157,16 @@ func _build_ui() -> void:
 	bars.add_child(fuel_bar)
 	left_stick = _make_stick("MOVE", Vector2(0.02, 0.62), Vector2(0.30, 0.98), layer, false)
 	right_stick = _make_stick("AIM / FIRE", Vector2(0.70, 0.62), Vector2(0.98, 0.98), layer, true)
+	# Keep the action cluster in its own central lane: it must never cover
+	# either virtual stick on narrow phone screens.
 	var actions := GridContainer.new()
-	actions.columns = 3
-	actions.anchor_left = 0.60
-	actions.anchor_top = 0.76
-	actions.anchor_right = 0.98
+	actions.columns = 2
+	actions.anchor_left = 0.33
+	actions.anchor_top = 0.54
+	actions.anchor_right = 0.68
 	actions.anchor_bottom = 0.99
-	actions.add_theme_constant_override("h_separation", 6)
-	actions.add_theme_constant_override("v_separation", 6)
+	actions.add_theme_constant_override("h_separation", 5)
+	actions.add_theme_constant_override("v_separation", 5)
 	layer.add_child(actions)
 	_add_hold_button(actions, "JUMP", _jump_button)
 	_add_hold_button(actions, "JETPACK", func(v: bool): jet_held = v)
@@ -239,8 +241,29 @@ func _update_stick(pad: Control, p: Vector2, is_aim: bool) -> void:
 func _add_hold_button(parent: Control, caption: String, callback: Callable) -> void:
 	var button := Button.new()
 	button.text = caption
-	button.custom_minimum_size = Vector2(68, 46)
+	button.custom_minimum_size = Vector2(54, 36)
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	button.focus_mode = Control.FOCUS_NONE
+	button.add_theme_font_size_override("font_size", 11)
+	button.add_theme_color_override("font_color", Color(0.91, 0.97, 1.0))
+	button.add_theme_color_override("font_hover_color", Color.WHITE)
+	button.add_theme_color_override("font_pressed_color", Color.WHITE)
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color(0.035, 0.09, 0.14, 0.78)
+	normal.border_color = Color(0.25, 0.69, 0.83, 0.85)
+	normal.set_border_width_all(2)
+	normal.set_corner_radius_all(18)
+	normal.content_margin_left = 3
+	normal.content_margin_right = 3
+	var pressed := StyleBoxFlat.new()
+	pressed.bg_color = Color(0.08, 0.34, 0.46, 0.94)
+	pressed.border_color = Color(0.54, 0.88, 0.96, 1.0)
+	pressed.set_border_width_all(2)
+	pressed.set_corner_radius_all(18)
+	button.add_theme_stylebox_override("normal", normal)
+	button.add_theme_stylebox_override("hover", normal)
+	button.add_theme_stylebox_override("pressed", pressed)
 	button.button_down.connect(func(): callback.call(true))
 	button.button_up.connect(func(): callback.call(false))
 	parent.add_child(button)
