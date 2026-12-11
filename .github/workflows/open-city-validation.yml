@@ -76,13 +76,21 @@ jobs:
           find /tmp/road-texture -type f \( -iname '*Color.jpg' -o -iname '*Color.png' \) | head -n 1 | xargs -r -I{} cp "{}" road_color.jpg
           find /tmp/road-texture -type f \( -iname '*NormalGL.jpg' -o -iname '*NormalGL.png' \) | head -n 1 | xargs -r -I{} cp "{}" road_normal.jpg
           for model in realistic_human road_worker hiker dog_walker city_building office_tower apartment_block roadside_diner roadside_motel indian_apartment indian_market city_hospital modern_gas_station city_car city_street_lamp indian_police_car ambulance police_helicopter police_motorcycle city_bus military_truck; do
-            gltf-transform dequantize "$model.glb" "/tmp/$model.dequant.glb"
-            case "$model" in
-              realistic_human|road_worker|hiker|dog_walker) gltfpack -i "/tmp/$model.dequant.glb" -o "/tmp/$model.compat.glb" -noq -kn -km -ke ;;
-              indian_apartment|indian_market|city_hospital|modern_gas_station) gltfpack -i "/tmp/$model.dequant.glb" -o "/tmp/$model.compat.glb" -noq -si 0.55 -kn -km -ke ;;
-              *) gltfpack -i "/tmp/$model.dequant.glb" -o "/tmp/$model.compat.glb" -noq -si 0.85 -kn -km -ke ;;
-            esac
-            mv "/tmp/$model.compat.glb" "$model.glb"
+            if gltf-transform dequantize "$model.glb" "/tmp/$model.dequant.glb"; then
+              case "$model" in
+                realistic_human|road_worker|hiker|dog_walker) OPT_ARGS=(-noq -kn -km -ke) ;;
+                indian_apartment|indian_market|city_hospital|modern_gas_station) OPT_ARGS=(-noq -si 0.55 -kn -km -ke) ;;
+                *) OPT_ARGS=(-noq -si 0.85 -kn -km -ke) ;;
+              esac
+              if gltfpack -i "/tmp/$model.dequant.glb" -o "/tmp/$model.compat.glb" "${OPT_ARGS[@]}"; then
+                mv "/tmp/$model.compat.glb" "$model.glb"
+                echo "ASSET_OPTIMIZED: $model"
+              else
+                echo "::warning::gltfpack failed for $model; preserving the original downloaded GLB"
+              fi
+            else
+              echo "::warning::dequantize failed for $model; preserving the original downloaded GLB"
+            fi
           done
           convert road_color.jpg -resize '1024x1024>' -strip -quality 82 road_color_small.jpg
           convert road_normal.jpg -resize '1024x1024>' -strip -quality 78 road_normal_small.jpg
