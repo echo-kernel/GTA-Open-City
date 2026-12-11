@@ -43,18 +43,37 @@ func _run_gameplay_checks() -> void:
 	var buildings := game.get_tree().get_nodes_in_group("city_buildings")
 	var building_count := buildings.size()
 	for child in buildings:
-		var model := child.get_node_or_null("Node3D") as Node3D
-		if child.get_child_count() > 0:
-			model = child.get_child(0) as Node3D
-			if model == null:
-				continue
-			var bounds: AABB = game.call("get_model_bounds", model)
-			if absf(bounds.position.y) > 0.15:
-				push_error("GAMEPLAY_SMOKE_FAILED: floating building %s has base y=%f" % [child.name, bounds.position.y])
-				quit(1)
-				return
+		if child.get_child_count() == 0:
+			push_error("GAMEPLAY_SMOKE_FAILED: building has no model: %s" % child.name)
+			quit(1)
+			return
+		var model := child.get_child(0) as Node3D
+		if model == null:
+			push_error("GAMEPLAY_SMOKE_FAILED: invalid building model: %s" % child.name)
+			quit(1)
+			return
+		var bounds: AABB = game.call("get_model_bounds", model)
+		if bounds.size.length() < 0.1 or absf(bounds.position.y) > 0.15:
+			push_error("GAMEPLAY_SMOKE_FAILED: invalid or floating building %s (base y=%f)" % [child.name, bounds.position.y])
+			quit(1)
+			return
 	if building_count < 100:
 		push_error("GAMEPLAY_SMOKE_FAILED: too few city buildings spawned")
+		quit(1)
+		return
+
+	var traffic_count := count_nodes_with_prefix(game, "TrafficCar_")
+	var pedestrian_count := count_nodes_with_prefix(game, "Pedestrian_")
+	if traffic_count < 8 or pedestrian_count < 18:
+		push_error("GAMEPLAY_SMOKE_FAILED: ambient traffic/pedestrian population too low (%d/%d)" % [traffic_count, pedestrian_count])
+		quit(1)
+		return
+
+	var pedestrian := game.find_child("Pedestrian_00", true, false) as Node3D
+	var pedestrian_start := pedestrian.global_position
+	await create_timer(1.5).timeout
+	if pedestrian.global_position.distance_to(pedestrian_start) < 0.5:
+		push_error("GAMEPLAY_SMOKE_FAILED: pedestrian AI did not move")
 		quit(1)
 		return
 
@@ -66,5 +85,36 @@ func _run_gameplay_checks() -> void:
 		quit(1)
 		return
 
-	print("GAMEPLAY_SMOKE_OK: player grounded; %d drivable vehicles visible; %d buildings grounded; bus moved %.1fm in 5s" % [vehicles.size(), building_count, bus_distance])
+	var player_start := player.global_position
+	Input.action_press("move_forward")
+	await create_timer(1.2).timeout
+	Input.action_release("move_forward")
+	if player.global_position.distance_to(player_start) < 0.4:
+		push_error("GAMEPLAY_SMOKE_FAILED: player movement input did not move the player")
+		quit(1)
+		return
+
+	var player_car: Node3D = game.get("car")
+	if player_car == null:
+		push_error("GAMEPLAY_SMOKE_FAILED: player car missing")
+		quit(1)
+		return
+	player.call("enter_vehicle", player_car)
+	var car_start := player_car.global_position
+	Input.action_press("move_forward")
+	await create_timer(1.5).timeout
+	Input.action_release("move_forward")
+	player.call("leave_vehicle")
+	if player_car.global_position.distance_to(car_start) < 0.5:
+		push_error("GAMEPLAY_SMOKE_FAILED: player-controlled car did not move")
+		quit(1)
+		return
+
+	print("GAMEPLAY_SMOKE_OK: %d grounded buildings; %d traffic cars; %d pedestrians; player, car and bus movement verified (bus %.1fm/5s)" % [building_count, traffic_count, pedestrian_count, bus_distance])
 	quit(0)
+
+func count_nodes_with_prefix(node: Node, prefix: String) -> int:
+	var count := 1 if node.name.begins_with(prefix) else 0
+	for child in node.get_children():
+		count += count_nodes_with_prefix(child, prefix)
+	return count
