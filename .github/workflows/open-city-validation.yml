@@ -40,7 +40,7 @@ jobs:
       - name: Install asset utilities
         run: |
           sudo apt-get update
-          sudo apt-get install -y curl unzip python3 imagemagick
+          sudo apt-get install -y curl unzip python3 imagemagick xvfb libgl1-mesa-dri
           sudo npm install --global gltfpack @gltf-transform/cli
 
       - name: Download and optimize Open City assets
@@ -103,3 +103,14 @@ jobs:
 
       - name: Runtime smoke test
         run: godot --headless --path open_city --quit-after 120
+
+      - name: Capture actual rendered gameplay screenshot
+        run: xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot --path open_city --script res://tools/capture_gameplay.gd
+
+      - name: Upload actual gameplay screenshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: open-city-actual-gameplay-screenshot
+          path: open-city-gameplay.png
+          if-no-files-found: error
+          retention-days: 14
