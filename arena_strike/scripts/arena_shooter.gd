@@ -227,6 +227,8 @@ func _update_stick(pad: Control, p: Vector2, is_aim: bool) -> void:
 		fire_held = aim_active
 		if aim_active:
 			aim_vector = v.normalized()
+			if absf(aim_vector.x) > 0.25:
+				facing = signf(aim_vector.x)
 	else:
 		move_axis = v.x
 		if absf(move_axis) > 0.12:
@@ -300,7 +302,6 @@ func _physics_process(delta: float) -> void:
 	if jet_held or Input.is_action_pressed("ui_up"):
 		if jet_fuel > 0.0:
 			player_vel.y = move_toward(player_vel.y, -440.0, 1250.0 * delta)
-			jet_fuel = maxf(0.0, jet_fuel - 36.0 * delta)
 			jet_fuel = maxf(0.0, jet_fuel - 36.0 * delta)
 	else:
 		jet_fuel = minf(100.0, jet_fuel + 14.0 * delta)
