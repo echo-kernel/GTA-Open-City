@@ -20,14 +20,21 @@ jobs:
   validate:
     runs-on: ubuntu-24.04
     timeout-minutes: 35
-    container:
-      image: barichello/godot-ci:4.3
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+
+      - name: Install Godot 4.3 headless
+        run: |
+          set -euxo pipefail
+          curl -fL --retry 3 https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip -o /tmp/godot.zip
+          unzip -o /tmp/godot.zip -d /opt/godot
+          chmod +x /opt/godot/Godot_v4.3-stable_linux.x86_64
+          echo "/opt/godot" >> "$GITHUB_PATH"
+          ln -sf /opt/godot/Godot_v4.3-stable_linux.x86_64 /usr/local/bin/godot
 
       - name: Install asset utilities
         run: |
