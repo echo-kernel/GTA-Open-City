@@ -5,6 +5,7 @@ on:
     branches: [open-city-development]
     paths:
       - "open_city/**"
+      - "open_city/tools/**"
       - "tools/gameplay_smoke.gd"
       - ".github/workflows/open-city-validation.yml"
   workflow_dispatch:
