@@ -105,9 +105,11 @@ jobs:
         run: godot --headless --path open_city --quit-after 120
 
       - name: Capture actual rendered gameplay screenshot
+        if: always()
         run: xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot --path open_city --script res://tools/capture_gameplay.gd
 
       - name: Upload actual gameplay screenshot
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: open-city-actual-gameplay-screenshot
