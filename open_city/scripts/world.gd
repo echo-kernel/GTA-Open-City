@@ -429,7 +429,8 @@ func generate_city() -> void:
 				var structure := StaticBody3D.new()
 				structure.name = "CityBuilding_%02d_%02d_%02d" % [x + 4, z + 4, n]
 				structure.add_to_group("city_buildings")
-				var offset := Vector3(rng.randf_range(-7.0, 7.0), 0.0, rng.randf_range(-7.0, 7.0))
+				var side_offset := -8.0 if n == 0 else 8.0
+				var offset := Vector3(side_offset + rng.randf_range(-1.2, 1.2), 0.0, side_offset + rng.randf_range(-1.2, 1.2))
 				structure.position = center + offset
 				add_child(structure)
 				var model := model_scene.instantiate() as Node3D
