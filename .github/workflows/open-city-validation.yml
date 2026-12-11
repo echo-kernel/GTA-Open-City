@@ -39,6 +39,13 @@ jobs:
 
       - name: Install asset utilities
         run: |
+          # GitHub's Ubuntu runner image may contain a stale Microsoft package feed.
+          # Disable only that third-party feed so Ubuntu's signed repositories remain usable.
+          for source in /etc/apt/sources.list.d/*; do
+            if [ -f "$source" ] && grep -q "packages.microsoft.com" "$source"; then
+              sudo mv "$source" "$source.disabled"
+            fi
+          done
           sudo apt-get update
           sudo apt-get install -y curl unzip python3 imagemagick xvfb libgl1-mesa-dri
           sudo npm install --global gltfpack @gltf-transform/cli
