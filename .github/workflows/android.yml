@@ -92,24 +92,34 @@ jobs:
       - name: Export and verify the single-game Android APK
         shell: bash
         run: |
-          set -u
+          set +e
           mkdir -p build
-          export_status=0
-          godot --headless --verbose --path arena_strike --export-debug "Android" build/ArenaStrike.apk || export_status=$?
-          set -e
+          godot --headless --verbose --path arena_strike --export-debug "Android" build/ArenaStrike.apk
+          export_status=$?
+          echo "GODOT_EXPORT_EXIT=$export_status"
 
-          # Godot 4.3 can return a non-zero shutdown status after producing a
-          # valid APK (for example, an orphan StringName diagnostic). Do not
-          # accept a partial artifact: require a non-empty, structurally valid,
-          # correctly signed APK before allowing the workflow to continue.
-          test -s build/ArenaStrike.apk
+          # Verify the artifact independently of Godot's shutdown status.
+          # Some Godot 4.3 builds emit an orphan StringName diagnostic at exit
+          # even after successfully exporting and signing the APK.
+          if [ ! -s build/ArenaStrike.apk ]; then
+            echo "::error::Godot did not produce a non-empty APK."
+            exit 1
+          fi
           unzip -t build/ArenaStrike.apk >/dev/null
+          zip_status=$?
+          echo "APK_ZIP_CHECK_EXIT=$zip_status"
+          if [ "$zip_status" -ne 0 ]; then exit "$zip_status"; fi
+
           apksigner verify --verbose build/ArenaStrike.apk
+          signature_status=$?
+          echo "APK_SIGNATURE_CHECK_EXIT=$signature_status"
+          if [ "$signature_status" -ne 0 ]; then exit "$signature_status"; fi
 
           if [ "$export_status" -ne 0 ]; then
-            echo "::warning::Godot returned $export_status after export, but the generated APK passed ZIP integrity and signature verification."
+            echo "::warning::Godot exited $export_status after producing an APK that passed ZIP and signature checks."
           fi
           ls -lh build/ArenaStrike.apk
+          exit 0
 
       - name: Upload Arena Strike APK
         uses: actions/upload-artifact@v4
