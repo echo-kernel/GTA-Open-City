@@ -186,12 +186,14 @@ func create_fuel_pump_equipment() -> void:
 		var base_mesh := BoxMesh.new()
 		base_mesh.size = Vector3(1.25, 1.8, 0.9)
 		base_mesh.material = make_material(Color(0.86, 0.88, 0.84), 0.42)
+		base.mesh = base_mesh
 		base.position.y = 0.9
 		pump.add_child(base)
 		var screen := MeshInstance3D.new()
 		var screen_mesh := BoxMesh.new()
 		screen_mesh.size = Vector3(0.72, 0.38, 0.04)
 		screen_mesh.material = make_material(Color(0.025, 0.12, 0.14), 0.25)
+		screen.mesh = screen_mesh
 		screen.position = Vector3(0, 1.35, -0.47)
 		pump.add_child(screen)
 		var collision := CollisionShape3D.new()
@@ -222,12 +224,14 @@ func create_village() -> void:
 		var shell_mesh := BoxMesh.new()
 		shell_mesh.size = Vector3(8, 4.2, 7)
 		shell_mesh.material = make_material(tint, 0.88)
+		shell.mesh = shell_mesh
 		shell.position.y = 2.1
 		home.add_child(shell)
 		var roof := MeshInstance3D.new()
 		var roof_mesh := PrismMesh.new()
 		roof_mesh.size = Vector3(9, 2.4, 8)
 		roof_mesh.material = make_material(Color(0.30, 0.20, 0.16), 0.95)
+		roof.mesh = roof_mesh
 		roof.position.y = 5.0
 		home.add_child(roof)
 		var collision := CollisionShape3D.new()
