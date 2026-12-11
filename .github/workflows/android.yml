@@ -2,7 +2,7 @@ name: Arena Strike Android APK
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, arena-strike-classic-rebuild ]
   workflow_dispatch:
 
 concurrency:
