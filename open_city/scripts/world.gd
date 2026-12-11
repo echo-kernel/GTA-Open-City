@@ -16,7 +16,11 @@ const BUILDING_MODELS = [
 	"res://assets/office_tower.glb",
 	"res://assets/apartment_block.glb",
 	"res://assets/roadside_diner.glb",
-	"res://assets/roadside_motel.glb"
+	"res://assets/roadside_motel.glb",
+	"res://assets/indian_apartment.glb",
+	"res://assets/indian_market.glb",
+	"res://assets/city_hospital.glb",
+	"res://assets/modern_gas_station.glb"
 ]
 const CAR_MODEL = "res://assets/city_car.glb"
 const STREET_LAMP_MODEL = "res://assets/city_street_lamp.glb"
@@ -405,6 +409,14 @@ func generate_city() -> void:
 						scale_factor = 0.68
 					4:
 						scale_factor = 0.30
+					5:
+						scale_factor = rng.randf_range(4.5, 5.5)
+					6:
+						scale_factor = rng.randf_range(4.5, 5.2)
+					7:
+						scale_factor = rng.randf_range(8.0, 9.0)
+					8:
+						scale_factor = rng.randf_range(8.0, 10.0)
 				var structure := StaticBody3D.new()
 				structure.name = "CityBuilding_%02d_%02d_%02d" % [x + 4, z + 4, n]
 				structure.add_to_group("city_buildings")
