@@ -91,7 +91,7 @@ jobs:
         run: |
           set -euxo pipefail
           mkdir -p open_theft_auto/build
-          godot --headless --path open_theft_auto --export-debug "Android" open_theft_auto/build/GTA-Open-City.apk
+          godot --headless --path open_theft_auto --export-debug "Android" build/GTA-Open-City.apk
           test -s open_theft_auto/build/GTA-Open-City.apk
           ls -lh open_theft_auto/build/GTA-Open-City.apk
 
