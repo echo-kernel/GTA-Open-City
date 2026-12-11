@@ -41,6 +41,12 @@ jobs:
           keytool -genkeypair -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US" -noprompt
           test -x "$SDK_ROOT/platform-tools/adb"
           test -d "$JAVA_HOME"
+          cat > "$HOME/.config/godot/editor_settings-4.3.tres" <<EOF2
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/android_sdk_path = "$SDK_ROOT"
+          EOF2
 
 
       - name: Install download tools
