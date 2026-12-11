@@ -10,6 +10,7 @@ func _ready() -> void:
 	if movement_route.size() >= 2:
 		var start := posmod(start_index, movement_route.size())
 		global_position = movement_route[start]
+		global_position.y = 0.0
 		target_index = (start + 1) % movement_route.size()
 	for part_name in ["wheel_FL", "wheel_FR", "wheel_RL", "wheel_RR"]:
 		var wheel := find_named_node(self, part_name) as Node3D
@@ -34,6 +35,8 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if movement_route.size() < 2:
 		return
+	# Ambient pedestrians and traffic stay anchored to the road plane.
+	global_position.y = 0.0
 	var offset := movement_route[target_index] - global_position
 	offset.y = 0.0
 	if offset.length() < 0.8:
