@@ -534,11 +534,12 @@ func _update_allies(delta: float) -> void:
 func _update_projectiles(delta: float) -> void:
 	for i in range(bullets.size() - 1, -1, -1):
 		var b := bullets[i]
+		var previous_pos: Vector2 = b.pos
 		b.pos += b.vel * delta
 		b.life -= delta
 		var blocked_by_platform := false
 		for platform in platforms:
-			if platform.has_point(b.pos):
+			if platform.has_point(b.pos) or _segment_hits_rect(previous_pos, b.pos, platform):
 				blocked_by_platform = true
 				break
 		if blocked_by_platform:
@@ -546,7 +547,7 @@ func _update_projectiles(delta: float) -> void:
 		elif not b.enemy:
 			var hit_radius := 90.0 if bool(b.get("rocket", false)) else 38.0
 			for j in range(enemies.size() - 1, -1, -1):
-				if b.pos.distance_to(enemies[j].pos + Vector2(0, -15)) < hit_radius:
+				if _distance_to_segment(enemies[j].pos + Vector2(0, -15), previous_pos, b.pos) < hit_radius:
 					if bool(b.get("rocket", false)):
 						for k in range(enemies.size() - 1, -1, -1):
 							if b.pos.distance_to(enemies[k].pos) < 145.0:
@@ -567,7 +568,7 @@ func _update_projectiles(delta: float) -> void:
 		elif b.enemy:
 			var ally_hit := -1
 			for ally_index in range(allies.size()):
-				if b.pos.distance_to(allies[ally_index].pos + Vector2(0, -15)) < 38:
+				if _distance_to_segment(allies[ally_index].pos + Vector2(0, -15), previous_pos, b.pos) < 38:
 					ally_hit = ally_index
 					break
 			if ally_hit >= 0:
@@ -579,7 +580,7 @@ func _update_projectiles(delta: float) -> void:
 						status_label.text = "VIP ELIMINATED • MISSION FAILED"
 					allies.remove_at(ally_hit)
 				b.life = 0
-			elif b.pos.distance_to(player_pos + Vector2(0, -15)) < 38 and invulnerability <= 0:
+			elif _distance_to_segment(player_pos + Vector2(0, -15), previous_pos, b.pos) < 38 and invulnerability <= 0:
 				player_health = maxi(0, player_health - 8)
 				invulnerability = 0.24
 				b.life = 0
@@ -587,6 +588,34 @@ func _update_projectiles(delta: float) -> void:
 			bullets.remove_at(i)
 		else:
 			bullets[i] = b
+
+
+func _distance_to_segment(point: Vector2, start: Vector2, finish: Vector2) -> float:
+	var segment := finish - start
+	var length_squared := segment.length_squared()
+	if length_squared <= 0.0001:
+		return point.distance_to(start)
+	var along := clampf((point - start).dot(segment) / length_squared, 0.0, 1.0)
+	return point.distance_to(start + segment * along)
+
+func _segment_hits_rect(start: Vector2, finish: Vector2, rect: Rect2) -> bool:
+	if rect.has_point(start) or rect.has_point(finish):
+		return true
+	var top_left := rect.position
+	var top_right := Vector2(rect.end.x, rect.position.y)
+	var bottom_left := Vector2(rect.position.x, rect.end.y)
+	var bottom_right := rect.end
+	return _segments_intersect(start, finish, top_left, top_right) or _segments_intersect(start, finish, top_right, bottom_right) or _segments_intersect(start, finish, bottom_right, bottom_left) or _segments_intersect(start, finish, bottom_left, top_left)
+
+func _segments_intersect(a: Vector2, b: Vector2, c: Vector2, d: Vector2) -> bool:
+	var ab := b - a
+	var cd := d - c
+	var denominator := ab.cross(cd)
+	if absf(denominator) < 0.0001:
+		return false
+	var t := (c - a).cross(cd) / denominator
+	var u := (c - a).cross(ab) / denominator
+	return t >= 0.0 and t <= 1.0 and u >= 0.0 and u <= 1.0
 
 func _switch_weapon_button(pressed: bool) -> void:
 	if pressed:
