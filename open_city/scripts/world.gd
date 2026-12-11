@@ -147,41 +147,79 @@ func create_city_services() -> void:
 	add_shop("AUTO GARAGE", Vector3(80, 0, 0), 400, "repair")
 	add_shop("DINER", Vector3(-80, 0, 0), 100, "food")
 
+func attach_architecture(parent: Node3D, variant: int, target_size: Vector3, fallback_tint: Color) -> AABB:
+	if variant >= 0 and variant < building_scenes.size():
+		var model := building_scenes[variant].instantiate() as Node3D
+		if model != null:
+			parent.add_child(model)
+			var source_bounds := get_model_bounds(model)
+			if source_bounds.size.length() > 0.001:
+				var scale_x := target_size.x / maxf(source_bounds.size.x, 0.1)
+				var scale_y := target_size.y / maxf(source_bounds.size.y, 0.1)
+				var scale_z := target_size.z / maxf(source_bounds.size.z, 0.1)
+				var fit_scale := minf(scale_x, minf(scale_y, scale_z))
+				model.scale = Vector3.ONE * fit_scale
+				var fitted_bounds := place_model_on_ground(model)
+				apply_visibility_range(model, 260.0)
+				return fitted_bounds
+			model.queue_free()
+	var fallback := MeshInstance3D.new()
+	var fallback_box := BoxMesh.new()
+	fallback_box.size = target_size
+	fallback_box.material = make_material(fallback_tint)
+	fallback.mesh = fallback_box
+	fallback.position.y = target_size.y * 0.5
+	parent.add_child(fallback)
+	return AABB(Vector3(-target_size.x * 0.5, 0.0, -target_size.z * 0.5), target_size)
+
+func add_architecture_collision(parent: Node3D, bounds: AABB, inset: float = 0.88) -> void:
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(maxf(bounds.size.x * inset, 2.0), maxf(bounds.size.y, 2.0), maxf(bounds.size.z * inset, 2.0))
+	collision.shape = shape
+	collision.position = bounds.position + bounds.size * 0.5
+	parent.add_child(collision)
+
 func add_landmark(title: String, location: Vector3, dimensions: Vector3, tint: Color) -> void:
-	var building := add_box(self, location + Vector3(0, dimensions.y * 0.5, 0), dimensions, make_material(tint), true)
-	building.name = title.replace(" ", "_")
+	var landmark := StaticBody3D.new()
+	landmark.name = title.replace(" ", "_")
+	landmark.position = location
+	add_child(landmark)
+	var variant := 0
+	match title:
+		"CITY HOSPITAL": variant = 7
+		"MILITARY BASE": variant = 5
+		"AIRPORT TERMINAL": variant = 1
+		"SEAPORT": variant = 4
+		"AUTO DEALERSHIP": variant = 8
+	var bounds := attach_architecture(landmark, variant, dimensions, tint)
+	add_architecture_collision(landmark, bounds)
 	var sign := Label3D.new()
 	sign.text = title
 	sign.font_size = 30
 	sign.outline_size = 8
-	sign.position = location + Vector3(0, dimensions.y + 2.0, dimensions.z * 0.5 + 0.5)
+	sign.position = bounds.position + Vector3(0, bounds.size.y + 2.0, bounds.size.z * 0.5 + 0.5)
 	sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	add_child(sign)
+	landmark.add_child(sign)
 
 func add_shop(title: String, location: Vector3, price: int, kind: String) -> void:
 	var shop := StaticBody3D.new()
 	shop.name = title.replace(" ", "_")
 	shop.position = location
 	add_child(shop)
-	var body_mesh := MeshInstance3D.new()
-	var body_box := BoxMesh.new()
-	body_box.size = Vector3(9, 4.5, 7)
-	body_box.material = make_material(Color(0.20, 0.25, 0.30))
-	body_mesh.mesh = body_box
-	body_mesh.position.y = 2.25
-	shop.add_child(body_mesh)
+	var variant := 6
+	if kind == "repair":
+		variant = 8
+	elif title == "DINER":
+		variant = 3
+	var bounds := attach_architecture(shop, variant, Vector3(11.0, 7.5, 9.0), Color(0.20, 0.25, 0.30))
+	add_architecture_collision(shop, bounds, 0.82)
 	var sign := Label3D.new()
 	sign.text = title
 	sign.font_size = 24
 	sign.outline_size = 7
-	sign.position = Vector3(0, 5.2, 3.7)
+	sign.position = bounds.position + Vector3(0, bounds.size.y + 1.0, bounds.size.z * 0.5 + 0.25)
 	shop.add_child(sign)
-	var collision := CollisionShape3D.new()
-	var shape := BoxShape3D.new()
-	shape.size = Vector3(9, 4.5, 7)
-	collision.shape = shape
-	collision.position.y = 2.25
-	shop.add_child(collision)
 	shop_locations.append({"title": title, "position": location, "price": price, "kind": kind})
 
 func update_city_interactions(delta: float) -> void:
