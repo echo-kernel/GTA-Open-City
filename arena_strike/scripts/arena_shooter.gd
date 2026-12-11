@@ -17,6 +17,7 @@ var aim_vector := Vector2(1, 0)
 var aim_active := false
 var fire_held := false
 var jet_held := false
+var descend_held := false
 var jet_active := false
 var grenade_count := 3
 var grenades: Array[Dictionary] = []
@@ -206,6 +207,8 @@ func _make_stick(title: String, a: Vector2, b: Vector2, layer: CanvasLayer, is_a
 					fire_held = false
 				else:
 					move_axis = 0
+					jet_held = false
+					descend_held = false
 		elif event is InputEventScreenDrag and bool(pad.get_meta("active", false)):
 			_update_stick(pad, event.position, is_aim)
 		elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
@@ -216,6 +219,8 @@ func _make_stick(title: String, a: Vector2, b: Vector2, layer: CanvasLayer, is_a
 					fire_held = false
 				else:
 					move_axis = 0
+					jet_held = false
+					descend_held = false
 		elif event is InputEventMouseMotion and bool(pad.get_meta("active", false)):
 			_update_stick(pad, event.position, is_aim)
 		pad.queue_redraw()
@@ -229,13 +234,15 @@ func _update_stick(pad: Control, p: Vector2, is_aim: bool) -> void:
 		v = v.normalized()
 	if is_aim:
 		aim_active = v.length() > 0.16
-		fire_held = aim_active
+		fire_held = v.length() > 0.55
 		if aim_active:
 			aim_vector = v.normalized()
 			if absf(aim_vector.x) > 0.25:
 				facing = signf(aim_vector.x)
 	else:
 		move_axis = v.x
+		jet_held = v.y < -0.22
+		descend_held = v.y > 0.35
 		if absf(move_axis) > 0.12:
 			facing = signf(move_axis)
 	pad.queue_redraw()
@@ -324,6 +331,8 @@ func _physics_process(delta: float) -> void:
 	if absf(axis) > 0.05:
 		facing = signf(axis)
 	player_vel.y += GRAVITY * delta
+	if descend_held:
+		player_vel.y = minf(player_vel.y + 900.0 * delta, 1050.0)
 	jet_active = false
 	if Input.is_action_just_pressed("ui_accept") and _on_ground():
 		player_vel.y = JUMP_SPEED
@@ -896,6 +905,36 @@ func _draw() -> void:
 			draw_circle(platform.position + Vector2(seam_x + 10, 16), 2.2, Color(0.72, 0.82, 0.86, 0.75))
 			draw_circle(platform.position + Vector2(seam_x + 10, 16), 0.9, Color(0.94, 0.97, 1.0, 0.9))
 	
+	# Arena dressing pass: themed props make each map read as a place,
+	# not a row of floating rectangles. Props remain behind combatants.
+	for section in range(8):
+		var sx := float(section) * 285.0 + 90.0
+		match map_name:
+			"Desert Fort":
+				draw_rect(Rect2(sx, FLOOR_Y - 74, 72, 52), Color(0.43, 0.27, 0.16))
+				draw_rect(Rect2(sx - 5, FLOOR_Y - 80, 82, 9), Color(0.68, 0.46, 0.27))
+				for plank in range(4):
+					draw_line(Vector2(sx + 8 + plank * 17, FLOOR_Y - 68), Vector2(sx + 8 + plank * 17, FLOOR_Y - 28), Color(0.22, 0.14, 0.09, 0.75), 2.0)
+				draw_circle(Vector2(sx + 62, FLOOR_Y - 56), 4.0, Color(0.82, 0.62, 0.34))
+			"Jungle Ruins":
+				draw_rect(Rect2(sx + 18, FLOOR_Y - 105, 12, 105), Color(0.24, 0.31, 0.16))
+				draw_circle(Vector2(sx + 22, FLOOR_Y - 116), 34, Color(0.10, 0.30, 0.13))
+				draw_circle(Vector2(sx + 48, FLOOR_Y - 105), 25, Color(0.14, 0.38, 0.16))
+				for vine in range(3):
+					draw_line(Vector2(sx + 5 + vine * 20, FLOOR_Y - 140), Vector2(sx + 12 + vine * 18, FLOOR_Y - 80), Color(0.35, 0.48, 0.20, 0.8), 3.0)
+			"Ice Station":
+				draw_rect(Rect2(sx, FLOOR_Y - 88, 100, 66), Color(0.22, 0.38, 0.48))
+				draw_rect(Rect2(sx + 8, FLOOR_Y - 80, 84, 6), Color(0.58, 0.80, 0.88))
+				for vent in range(4):
+					draw_line(Vector2(sx + 14 + vent * 22, FLOOR_Y - 68), Vector2(sx + 14 + vent * 22, FLOOR_Y - 34), Color(0.09, 0.19, 0.25), 4.0)
+				draw_circle(Vector2(sx + 88, FLOOR_Y - 75), 4.0, Color(0.35, 0.88, 1.0))
+			_:
+				draw_rect(Rect2(sx, FLOOR_Y - 92, 112, 70), Color(0.12, 0.19, 0.24))
+				draw_rect(Rect2(sx + 8, FLOOR_Y - 84, 96, 7), Color(0.28, 0.52, 0.60))
+				for panel in range(4):
+					draw_rect(Rect2(sx + 12 + panel * 23, FLOOR_Y - 66, 15, 24), Color(0.045, 0.085, 0.11))
+					draw_circle(Vector2(sx + 19 + panel * 23, FLOOR_Y - 54), 2.2, Color(0.32, 0.82, 0.90))
+
 	if str(get_node("/root/ArenaSession").get("selected_mode")) == "Plant the Bomb":
 		draw_circle(bomb_position, 30.0, Color(1.0, 0.36, 0.12, 0.20))
 		draw_circle(bomb_position, 12.0, Color(1.0, 0.28, 0.12) if bomb_planted else Color(0.95, 0.72, 0.20))
