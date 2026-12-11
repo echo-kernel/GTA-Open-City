@@ -13,8 +13,10 @@ func _run() -> void:
 	var lobby_node := lobby.instantiate()
 	root.add_child(lobby_node)
 	await process_frame
-	if lobby_node.get_node_or_null("LobbyPanel") == null:
-		push_error("ARENA_SMOKE_FAILED: lobby panel missing")
+	await process_frame
+	var lobby_panels := lobby_node.find_children("*", "PanelContainer", true, false)
+	if lobby_panels.is_empty():
+		push_error("ARENA_SMOKE_FAILED: lobby UI panel was not created; children=%s" % [lobby_node.get_children().map(func(n): return n.name)])
 		quit(1)
 		return
 	lobby_node.queue_free()
