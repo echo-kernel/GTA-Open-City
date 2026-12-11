@@ -39,6 +39,8 @@ func _run_gameplay_checks() -> void:
 			bus = vehicle
 		record_check(vehicle.get_node_or_null("DetailedVehicle") != null, "%s has detailed vehicle model" % vehicle.name)
 	record_check(bus != null and bool(bus.get("auto_drive")), "autonomous city bus configured")
+	if bus != null:
+		record_check(bus.get("auto_route") is PackedVector3Array and (bus.get("auto_route") as PackedVector3Array).size() >= 2, "bus route has at least two waypoints")
 	
 	var buildings := game.get_tree().get_nodes_in_group("city_buildings")
 	record_check(buildings.size() >= 100, "at least 100 city buildings (found %d)" % buildings.size())
@@ -72,7 +74,7 @@ func _run_gameplay_checks() -> void:
 		var bus_start := bus.global_position
 		await create_timer(5.0).timeout
 		var bus_distance := Vector2(bus.global_position.x - bus_start.x, bus.global_position.z - bus_start.z).length()
-		record_check(bus_distance >= 2.0, "bus moved %.2fm in 5s (start=%s end=%s)" % [bus_distance, str(bus_start), str(bus.global_position)])
+		record_check(bus_distance >= 2.0, "bus moved %.2fm in 5s (start=%s end=%s speed=%.2f velocity=%s collisions=%d)" % [bus_distance, str(bus_start), str(bus.global_position), float(bus.get("speed")), str(bus.get("velocity")), bus.get_slide_collision_count()])
 	else:
 		record_check(false, "bus movement could be measured")
 
@@ -86,14 +88,17 @@ func _run_gameplay_checks() -> void:
 	var player_car := game.get("car") as Node3D
 	record_check(player_car != null, "player sports car exists")
 	if player_car != null:
+		record_check(player_car.has_method("set_driver"), "player car exposes driver interaction")
+	if player_car != null:
 		player.call("enter_vehicle", player_car)
 		await process_frame
 		var car_start := player_car.global_position
+		record_check(player_car.get("driver") == player, "player car driver assigned")
 		Input.action_press("move_forward")
 		await create_timer(1.5).timeout
 		Input.action_release("move_forward")
 		var car_distance := player_car.global_position.distance_to(car_start)
-		record_check(car_distance >= 0.5, "player car moved %.2fm in 1.5s (start=%s end=%s)" % [car_distance, str(car_start), str(player_car.global_position)])
+		record_check(car_distance >= 0.5, "player car moved %.2fm in 1.5s (start=%s end=%s speed=%.2f velocity=%s collisions=%d)" % [car_distance, str(car_start), str(player_car.global_position), float(player_car.get("speed")), str(player_car.get("velocity")), player_car.get_slide_collision_count()])
 		player.call("leave_vehicle")
 
 	_finish()
