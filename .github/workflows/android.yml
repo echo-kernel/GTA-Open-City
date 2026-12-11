@@ -49,6 +49,11 @@ jobs:
           export/android/debug_keystore_pass = "android"
           EOF2
 
+      - name: Install download tools
+        run: |
+          apt-get update
+          apt-get install -y curl unzip
+
       - name: Install Android export templates
         shell: bash
         run: |
