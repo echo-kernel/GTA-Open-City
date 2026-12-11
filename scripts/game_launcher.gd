@@ -44,8 +44,8 @@ func _build_menu() -> void:
 	city.pressed.connect(func(): get_tree().change_scene_to_file("res://Main.tscn"))
 	center.add_child(city)
 
-	var arena := _game_card("ARENA STRIKE", "2D SIDE-VIEW JETPACK SHOOTER", Color(0.48, 0.20, 0.16))
-	arena.pressed.connect(func(): get_tree().change_scene_to_file("res://ArenaShooter.tscn"))
+	var arena := _game_card("ARENA STRIKE", "2D CLASSIC ARENA SHOOTER", Color(0.48, 0.20, 0.16))
+	arena.pressed.connect(func(): get_tree().change_scene_to_file("res://ArenaLobby.tscn"))
 	center.add_child(arena)
 
 	var note := Label.new()
