@@ -488,7 +488,7 @@ func _fire_bullet(origin: Vector2, direction: Vector2) -> void:
 		for i in range(pellets):
 			var spread := (float(i) - float(pellets - 1) * 0.5) * 0.105
 			var shot_dir := Vector2.RIGHT.rotated(base_angle + spread)
-			var muzzle := origin + Vector2(0, 0 if hand == 0 else 8)
+			var muzzle := origin if hand == 0 else origin + Vector2(-facing * 18.0, 8.0)
 			bullets.append({"pos": muzzle, "vel": shot_dir * float(weapon.speed), "enemy": false, "life": 1.7, "damage": int(weapon.damage), "rocket": weapon_index == 5})
 	weapon_mag -= 1
 	weapon_mags[weapon_index] = weapon_mag
@@ -1006,6 +1006,18 @@ func _draw_fighter(p: Vector2, direction: float, tint: Color, hp: int, flashing 
 	draw_line(weapon_grip + gun_perp * 3.0, weapon_grip - local_aim * 4.0 - gun_perp * 5.0, metal, 5.0, true)
 	draw_line(weapon_grip - local_aim * 2.0, weapon_grip - local_aim * 7.0 - gun_perp * 7.0, outline, 3.0, true)
 	draw_circle(barrel_end, 2.0, Color(0.42, 0.48, 0.50))
+	# Classic dual-wield silhouette: a compact off-hand pistol appears for
+	# the loadout that fires from both hands.
+	if dual_wield and weapon_index < 4:
+		var offhand_shoulder := Vector2(-9, -17)
+		var offhand_grip := Vector2(-15, -13) + local_aim * 5.0
+		var pistol_tip := offhand_grip + local_aim * 19.0
+		draw_line(offhand_shoulder, offhand_grip, outline, 7.0, true)
+		draw_line(offhand_shoulder, offhand_grip, cloth, 4.0, true)
+		draw_line(offhand_grip - local_aim * 5.0, pistol_tip, outline, 6.0, true)
+		draw_line(offhand_grip - local_aim * 3.0, pistol_tip, Color(0.16, 0.19, 0.21), 3.0, true)
+		draw_line(offhand_grip + gun_perp * 2.0, offhand_grip - local_aim * 5.0 - gun_perp * 5.0, metal, 4.0, true)
+		draw_circle(pistol_tip, 1.8, Color(0.42, 0.48, 0.50))
 	# Health strip above the character.
 	draw_rect(Rect2(-21, -58, 42, 5), Color(0.025, 0.035, 0.04, 0.9))
 	draw_rect(Rect2(-20, -57, 40.0 * clampf(float(hp) / 100.0, 0.0, 1.0), 3), Color(0.25, 0.88, 0.48))
