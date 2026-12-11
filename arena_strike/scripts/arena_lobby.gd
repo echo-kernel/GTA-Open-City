@@ -1,7 +1,7 @@
 extends Control
 
 const MAPS := ["Training Base", "Desert Fort", "Jungle Ruins", "Ice Station"]
-const MODES := ["Survival", "Free For All", "Team Battle"]
+const MODES := ["Survival", "Free For All", "Team Battle", "Capture the Flag"]
 
 var selected_map := 0
 var selected_mode := 0
