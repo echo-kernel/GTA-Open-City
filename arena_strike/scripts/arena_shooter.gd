@@ -838,10 +838,10 @@ func _draw() -> void:
 			draw_colored_polygon(PackedVector2Array([player_pos+Vector2(-8,-72),player_pos+Vector2(32,-61),player_pos+Vector2(-8,-50)]), Color(1.0,0.25,0.2))
 	for ally in allies:
 		var ally_color := Color(1.0, 0.72, 0.20) if str(ally.get("role", "")) == "VIP" else Color(0.25, 0.82, 0.48)
-		_draw_fighter(ally.pos, float(ally.facing), ally_color, int(ally.hp))
+		_draw_fighter(ally.pos, float(ally.facing), ally_color, int(ally.hp), false, Vector2(float(ally.facing), 0), false, absf(float(ally.vel.x)) > 12.0)
 	for e in enemies:
-		_draw_fighter(e.pos, float(e.facing), Color(0.88, 0.28, 0.24), int(e.hp))
-	_draw_fighter(player_pos + Vector2(-facing * recoil, 0), facing, Color(0.18, 0.68, 0.95), player_health, invulnerability > 0, aim_vector if aim_active else Vector2(facing, 0), jet_active)
+		_draw_fighter(e.pos, float(e.facing), Color(0.88, 0.28, 0.24), int(e.hp), false, Vector2(float(e.facing), 0), false, absf(float(e.vel.x)) > 12.0)
+	_draw_fighter(player_pos + Vector2(-facing * recoil, 0), facing, Color(0.18, 0.68, 0.95), player_health, invulnerability > 0, aim_vector if aim_active else Vector2(facing, 0), jet_active, absf(axis) > 0.05)
 	if muzzle_flash_timer > 0.0:
 		var aim_dir := aim_vector if aim_active else Vector2(facing, 0)
 		draw_circle(player_pos + Vector2(0,-24) + aim_dir.normalized()*48, 13.0 * muzzle_flash_timer / 0.075, Color(1.0,0.75,0.25,0.9))
@@ -868,14 +868,14 @@ func _draw() -> void:
 	if match_over:
 		draw_rect(Rect2(camera_x, 0, view.x, view.y), Color(0.01, 0.02, 0.04, 0.68))
 
-func _draw_fighter(p: Vector2, direction: float, tint: Color, hp: int, flashing := false, aim: Vector2 = Vector2.RIGHT, thrusting := false) -> void:
+func _draw_fighter(p: Vector2, direction: float, tint: Color, hp: int, flashing := false, aim: Vector2 = Vector2.RIGHT, thrusting := false, moving := false) -> void:
 	# Original hand-drawn military sprite: layered silhouette, gear, limbs,
 	# helmet, visor, backpack, weapon and animated rocket exhaust.
 	var frame := Engine.get_process_frames()
 	var c := tint if not flashing or frame % 4 < 2 else Color(1.0, 0.96, 0.82)
 	var side := -1.0 if direction < 0.0 else 1.0
 	var airborne := p.y < FLOOR_Y - 48.0
-	var run_phase := sin(float(frame) * 0.24) if not airborne else 0.0
+	var run_phase := sin(float(frame) * 0.24) if moving and not airborne else 0.0
 	var local_aim := Vector2(aim.x * side, aim.y)
 	if local_aim.length_squared() < 0.01:
 		local_aim = Vector2.RIGHT
