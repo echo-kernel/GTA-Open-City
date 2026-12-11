@@ -855,12 +855,12 @@ func create_hud() -> void:
 	hud_backplate.name = "MissionHudBackplate"
 	hud_backplate.anchor_left = 0.012
 	hud_backplate.anchor_top = 0.015
-	hud_backplate.anchor_right = 0.988
-	hud_backplate.anchor_bottom = 0.135
-	hud_backplate.offset_left = 8
-	hud_backplate.offset_top = 6
+	hud_backplate.anchor_right = 0.52
+	hud_backplate.anchor_bottom = 0.105
+	hud_backplate.offset_left = 12
+	hud_backplate.offset_top = 8
 	hud_backplate.offset_right = -8
-	hud_backplate.offset_bottom = -4
+	hud_backplate.offset_bottom = -6
 	var panel_style := StyleBoxFlat.new()
 	panel_style.bg_color = Color(0.018, 0.035, 0.052, 0.78)
 	panel_style.set_corner_radius_all(12)
@@ -875,7 +875,7 @@ func create_hud() -> void:
 	message_label.clip_text = true
 	message_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	message_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	message_label.add_theme_font_size_override("font_size", 16)
+	message_label.add_theme_font_size_override("font_size", 13)
 	message_label.add_theme_color_override("font_color", Color(0.92, 0.97, 1.0))
 	hud_backplate.add_child(message_label)
 
