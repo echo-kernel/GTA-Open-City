@@ -11,7 +11,7 @@ func _run() -> void:
 		quit(1)
 		return
 	var session_script := load("res://scripts/arena_session.gd") as Script
-	var session := session_script.new()
+	var session: Node = session_script.new()
 	session.name = "ArenaSession"
 	root.add_child(session)
 	var lobby_node := lobby.instantiate()
