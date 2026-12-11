@@ -1,8 +1,14 @@
 extends CharacterBody3D
 
-@export var acceleration := 22.0
+@export var acceleration := 14.0
+@export var reverse_acceleration := 8.0
 @export var max_speed := 27.0
-@export var turn_speed := 1.8
+@export var max_reverse_speed := 8.0
+@export var turn_speed := 1.45
+@export var brake_deceleration := 34.0
+@export var rolling_resistance := 2.8
+@export var lateral_grip := 10.0
+
 var speed := 0.0
 var driver: Node = null
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
@@ -29,31 +35,63 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity.y -= gravity * delta
+
 	var steering_input := 0.0
+	var throttle := 0.0
+	var automated := false
+
 	if driver != null:
-		var throttle := Input.get_action_strength("move_forward") - Input.get_action_strength("move_back")
+		throttle = Input.get_action_strength("move_forward") - Input.get_action_strength("move_back")
 		steering_input = Input.get_action_strength("move_right") - Input.get_action_strength("move_left")
-		speed = move_toward(speed, throttle * max_speed, acceleration * delta)
-		if abs(speed) > 0.5:
-			rotate_y(-steering_input * turn_speed * delta * sign(speed))
 	elif auto_drive and auto_route.size() > 1:
+		automated = true
 		var target := auto_route[auto_route_index]
 		var offset := target - global_position
 		offset.y = 0.0
-		if offset.length() < 4.0:
+		if offset.length() < 5.0:
 			auto_route_index = (auto_route_index + 1) % auto_route.size()
 			target = auto_route[auto_route_index]
 			offset = target - global_position
 			offset.y = 0.0
-		var direction := offset.normalized()
-		var desired_yaw := atan2(-direction.x, -direction.z)
-		rotation.y = lerp_angle(rotation.y, desired_yaw, minf(1.0, turn_speed * delta))
-		speed = move_toward(speed, max_speed * 0.62, acceleration * 0.55 * delta)
+		if offset.length() > 0.1:
+			var desired_yaw := atan2(-offset.normalized().x, -offset.normalized().z)
+			var yaw_error := wrapf(desired_yaw - rotation.y, -PI, PI)
+			steering_input = clampf(yaw_error / 0.7, -1.0, 1.0)
+			rotation.y = lerp_angle(rotation.y, desired_yaw, minf(1.0, turn_speed * delta))
+		throttle = 0.62
 	else:
-		speed = move_toward(speed, 0.0, acceleration * delta * 0.5)
-	velocity.x = -global_transform.basis.z.x * speed
-	velocity.z = -global_transform.basis.z.z * speed
+		throttle = 0.0
+
+	if automated:
+		speed = move_toward(speed, max_speed * throttle, acceleration * 0.65 * delta)
+	elif absf(throttle) < 0.01:
+		speed = move_toward(speed, 0.0, rolling_resistance * delta)
+	elif signf(throttle) != signf(speed) and absf(speed) > 0.5:
+		speed = move_toward(speed, 0.0, brake_deceleration * delta)
+	else:
+		var target_speed := max_speed * throttle if throttle > 0.0 else max_reverse_speed * throttle
+		var accel_rate := acceleration if throttle > 0.0 else reverse_acceleration
+		speed = move_toward(speed, target_speed, accel_rate * delta)
+
+	if driver != null and absf(speed) > 0.4:
+		var speed_factor := clampf(absf(speed) / 5.0, 0.18, 1.0)
+		rotate_y(-steering_input * turn_speed * speed_factor * delta * signf(speed))
+
+	var forward := -global_transform.basis.z
+	var planar_velocity := Vector3(velocity.x, 0.0, velocity.z)
+	var lateral_velocity := planar_velocity - forward * planar_velocity.dot(forward)
+	lateral_velocity = lateral_velocity.move_toward(Vector3.ZERO, lateral_grip * delta)
+	velocity.x = forward.x * speed + lateral_velocity.x
+	velocity.z = forward.z * speed + lateral_velocity.z
+
 	move_and_slide()
+	if get_slide_collision_count() > 0:
+		for i in range(get_slide_collision_count()):
+			var collision := get_slide_collision(i)
+			if collision.get_normal().y < 0.55:
+				speed *= 0.72
+				break
+
 	animate_vehicle_parts(delta, steering_input)
 	if driver != null and Input.is_action_just_pressed("interact"):
 		driver.call("leave_vehicle")
