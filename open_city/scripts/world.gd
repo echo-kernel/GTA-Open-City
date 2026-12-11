@@ -216,7 +216,8 @@ func create_village() -> void:
 		home.name = "VillageHome_%d" % i
 		home.position = Vector3(x, 0, z)
 		add_child(home)
-		var tint := [Color(0.72, 0.48, 0.30), Color(0.76, 0.68, 0.48), Color(0.52, 0.61, 0.48)][i % 3]
+		var village_tints: Array[Color] = [Color(0.72, 0.48, 0.30), Color(0.76, 0.68, 0.48), Color(0.52, 0.61, 0.48)]
+		var tint: Color = village_tints[i % 3]
 		var shell := MeshInstance3D.new()
 		var shell_mesh := BoxMesh.new()
 		shell_mesh.size = Vector3(8, 4.2, 7)
