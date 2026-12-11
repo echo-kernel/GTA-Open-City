@@ -370,15 +370,15 @@ func add_road_surface(pos: Vector3, size: Vector2, rotation_y := 0.0) -> void:
 
 func create_island_coast() -> void:
 	var sand := make_surface_shader("res://shaders/sand_detail.gdshader", Color(0.72, 0.61, 0.42))
-	var water_material := StandardMaterial3D.new()
-	water_material.albedo_color = Color(0.018, 0.19, 0.31)
-	water_material.roughness = 0.16
-	water_material.metallic = 0.18
-	water_material.metallic_specular = 0.65
+	var water_shader := load("res://shaders/ocean_surface.gdshader") as Shader
+	var water_material := ShaderMaterial.new()
+	water_material.shader = water_shader
 	var ocean := MeshInstance3D.new()
 	ocean.name = "SurroundingOcean"
 	var ocean_mesh := PlaneMesh.new()
 	ocean_mesh.size = Vector2(1100, 1100)
+	ocean_mesh.subdivide_width = 128
+	ocean_mesh.subdivide_depth = 128
 	ocean_mesh.material = water_material
 	ocean.mesh = ocean_mesh
 	ocean.position = Vector3(0, -1.35, 0)
