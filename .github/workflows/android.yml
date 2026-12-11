@@ -70,11 +70,27 @@ jobs:
       - name: Run Arena Strike startup check
         run: godot --headless --path arena_strike --script res://tools/arena_smoke.gd
 
-      - name: Export the single-game Android APK
+      - name: Export and verify the single-game Android APK
+        shell: bash
         run: |
+          set -u
           mkdir -p build
+          set +e
           godot --headless --verbose --path arena_strike --export-debug "Android" build/ArenaStrike.apk
+          export_status=$?
+          set -e
+
+          # Godot 4.3 can return a non-zero shutdown status after producing a
+          # valid APK (for example, an orphan StringName diagnostic). Do not
+          # accept a partial artifact: require a non-empty, structurally valid,
+          # correctly signed APK before allowing the workflow to continue.
           test -s build/ArenaStrike.apk
+          unzip -t build/ArenaStrike.apk >/dev/null
+          apksigner verify --verbose build/ArenaStrike.apk
+
+          if [ "$export_status" -ne 0 ]; then
+            echo "::warning::Godot returned $export_status after export, but the generated APK passed ZIP integrity and signature verification."
+          fi
           ls -lh build/ArenaStrike.apk
 
       - name: Upload Arena Strike APK
