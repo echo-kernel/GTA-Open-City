@@ -243,13 +243,17 @@ func create_environment() -> void:
 	environment.tonemap_exposure = 1.05
 	environment.adjustment_enabled = true
 	environment.adjustment_contrast = 1.08
+	environment.fog_enabled = true
+	environment.fog_light_color = Color(0.66, 0.75, 0.83)
+	environment.fog_density = 0.00045
+	environment.fog_sun_scatter = 0.08
 	world_env.environment = environment
 	add_child(world_env)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-48, -32, 0)
 	sun.light_energy = 1.35
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 110.0
+	sun.directional_shadow_max_distance = 95.0
 	add_child(sun)
 
 func make_material(color: Color, roughness := 0.9) -> StandardMaterial3D:
