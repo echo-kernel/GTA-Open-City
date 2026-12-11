@@ -37,5 +37,22 @@ func _run() -> void:
 		push_error("ARENA_SMOKE_FAILED: map platforms missing")
 		quit(1)
 		return
-	print("ARENA_SMOKE_OK: lobby and arena scenes load; match state and map initialized.")
+	var bot_actor: Dictionary = {"pos": Vector2(800, 300), "vel": Vector2(0, 400)}
+	game.call("_move_bot_actor", bot_actor, 0.5)
+	if float((bot_actor.pos as Vector2).y) > 350.0:
+		push_error("ARENA_SMOKE_FAILED: bot fell through a raised platform")
+		quit(1)
+		return
+	game.queue_free()
+	await process_frame
+	session.set("selected_mode", "VIP Escort")
+	var vip_game := arena.instantiate()
+	root.add_child(vip_game)
+	await process_frame
+	var vip_allies: Array = vip_game.get("allies")
+	if vip_allies.size() != 3 or str(vip_allies[0].get("role", "")) != "VIP":
+		push_error("ARENA_SMOKE_FAILED: VIP Escort squad role not initialized")
+		quit(1)
+		return
+	print("ARENA_SMOKE_OK: lobby, Team Battle, platform collision and VIP Escort initialize.")
 	quit(0)
