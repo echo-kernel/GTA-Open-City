@@ -1,0 +1,3 @@
+[submodule "open_theft_auto"]
+	path = open_theft_auto
+	url = https://github.com/mehulkapadia5/open-theft-auto.git
