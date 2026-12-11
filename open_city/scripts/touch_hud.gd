@@ -24,10 +24,10 @@ func _ready() -> void:
 
 	joystick = Control.new()
 	joystick.name = "MovementJoystick"
-	joystick.anchor_left = 0.02
-	joystick.anchor_top = 0.60
-	joystick.anchor_right = 0.29
-	joystick.anchor_bottom = 0.98
+	joystick.anchor_left = 0.025
+	joystick.anchor_top = 0.54
+	joystick.anchor_right = 0.315
+	joystick.anchor_bottom = 0.985
 	joystick.mouse_filter = Control.MOUSE_FILTER_STOP
 	joystick.draw.connect(_draw_joystick)
 	joystick.gui_input.connect(_on_joystick_input)
@@ -35,22 +35,22 @@ func _ready() -> void:
 
 	foot_actions = HBoxContainer.new()
 	foot_actions.name = "FootActions"
-	foot_actions.anchor_left = 0.64
-	foot_actions.anchor_top = 0.82
+	foot_actions.anchor_left = 0.57
+	foot_actions.anchor_top = 0.80
 	foot_actions.anchor_right = 0.99
 	foot_actions.anchor_bottom = 0.99
-	foot_actions.add_theme_constant_override("separation", 8)
+	foot_actions.add_theme_constant_override("separation", 12)
 	add_child(foot_actions)
-	add_action_button(foot_actions, "RUN", "sprint", Vector2(78, 58))
+	add_action_button(foot_actions, "RUN", "sprint", Vector2(92, 72))
 	add_action_button(foot_actions, "JUMP", "jump", Vector2(78, 58))
 	add_action_button(foot_actions, "ENTER", "interact", Vector2(78, 58))
 
 	steering_pad = Control.new()
 	steering_pad.name = "SteeringWheelTouch"
-	steering_pad.anchor_left = 0.02
-	steering_pad.anchor_top = 0.60
-	steering_pad.anchor_right = 0.29
-	steering_pad.anchor_bottom = 0.98
+	steering_pad.anchor_left = 0.025
+	steering_pad.anchor_top = 0.54
+	steering_pad.anchor_right = 0.315
+	steering_pad.anchor_bottom = 0.985
 	steering_pad.mouse_filter = Control.MOUSE_FILTER_STOP
 	steering_pad.draw.connect(_draw_steering_pad)
 	steering_pad.gui_input.connect(_on_steering_input)
@@ -58,13 +58,13 @@ func _ready() -> void:
 
 	driving_controls = HBoxContainer.new()
 	driving_controls.name = "DrivingControls"
-	driving_controls.anchor_left = 0.60
-	driving_controls.anchor_top = 0.78
+	driving_controls.anchor_left = 0.52
+	driving_controls.anchor_top = 0.77
 	driving_controls.anchor_right = 0.99
 	driving_controls.anchor_bottom = 0.99
-	driving_controls.add_theme_constant_override("separation", 8)
+	driving_controls.add_theme_constant_override("separation", 10)
 	add_child(driving_controls)
-	add_action_button(driving_controls, "BRAKE", "move_back", Vector2(72, 64))
+	add_action_button(driving_controls, "BRAKE", "move_back", Vector2(82, 76))
 	add_action_button(driving_controls, "GAS", "move_forward", Vector2(72, 64))
 	add_action_button(driving_controls, "HANDBRAKE", "handbrake", Vector2(72, 64))
 	add_action_button(driving_controls, "EXIT", "interact", Vector2(72, 64))
@@ -146,7 +146,7 @@ func _on_joystick_input(event: InputEvent) -> void:
 			_apply_joystick_actions()
 		joystick.queue_redraw()
 	elif event is InputEventScreenDrag and joystick_active:
-		_update_joystick(event.position)
+		_update_joystick(_event_to_local(joystick, event))
 		joystick.queue_redraw()
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		joystick_active = event.pressed
@@ -185,7 +185,7 @@ func _on_steering_input(event: InputEvent) -> void:
 			_apply_steering()
 		steering_pad.queue_redraw()
 	elif event is InputEventScreenDrag and steering_active:
-		_update_steering(event.position)
+		_update_steering(_event_to_local(steering_pad, event))
 		steering_pad.queue_redraw()
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		steering_active = event.pressed
@@ -220,12 +220,13 @@ func add_action_button(parent: Control, title: String, action: String, button_si
 	button.custom_minimum_size = button_size
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.focus_mode = Control.FOCUS_NONE
-	button.add_theme_font_size_override("font_size", 13)
+	button.add_theme_font_size_override("font_size", 15)
+	button.custom_minimum_size = Vector2(maxf(button_size.x, 82.0), maxf(button_size.y, 72.0))
 	button.add_theme_color_override("font_color", Color(0.94, 0.98, 1.0))
 	button.add_theme_color_override("font_hover_color", Color.WHITE)
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.025, 0.075, 0.12, 0.78)
-	style.set_corner_radius_all(24)
+	style.bg_color = Color(0.018, 0.055, 0.085, 0.88)
+	style.set_corner_radius_all(20)
 	style.set_border_width_all(1)
 	style.border_color = Color(0.24, 0.52, 0.68, 0.88)
 	button.add_theme_stylebox_override("normal", style)
