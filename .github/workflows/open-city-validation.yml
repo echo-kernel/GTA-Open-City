@@ -50,6 +50,10 @@ jobs:
           curl -fL --retry 3 https://tevy.dev/models/roadside-diner/v2/lod1.glb -o roadside_diner.glb
           curl -fL --retry 3 https://tevy.dev/models/roadside-motel/v2/lod1.glb -o roadside_motel.glb
           curl -fL --retry 3 https://cdn.mint.gg/owned-artifacts/3813934feb63127fbfd85f8a1fa064a7411cea0307b5ded2b934db55f7f2dc6f -o office_tower.glb
+          curl -fL --retry 3 https://cdn.mint.gg/owned-artifacts/edb2216441840ad66f14e5bb242914889998de154b2f828a00fee1ddb7d9aef4 -o indian_apartment.glb
+          curl -fL --retry 3 https://cdn.mint.gg/owned-artifacts/b6174c42c645a56a02268ac41a1447cc167f08d247c2b5320da97876be272815 -o indian_market.glb
+          curl -fL --retry 3 https://cdn.mint.gg/owned-artifacts/cb4efd37968233987fce2ea0f9991f4408464e6263efb62daefed638e6ece365 -o city_hospital.glb
+          curl -fL --retry 3 https://cdn.mint.gg/owned-artifacts/b038f6909c7d0a9c761937167ff3cd48758f686fc6b5ae8f3b20be8856f6ca85 -o modern_gas_station.glb
           curl -fL --retry 3 https://tevy.dev/models/muscle-car/v1/lod0.glb -o city_car.glb
           curl -fL --retry 3 https://tevy.dev/models/city-street-lamp/v1/lod1.glb -o city_street_lamp.glb
           curl -fL --retry 3 https://cdn.mint.gg/owned-artifacts/4401cbfdc841ac10281321d42f1ad7a13c6f581457fb62a46dc58f1e834c5bee -o indian_police_car.glb
@@ -63,10 +67,11 @@ jobs:
           unzip -o /tmp/road.zip -d /tmp/road-texture
           find /tmp/road-texture -type f \( -iname '*Color.jpg' -o -iname '*Color.png' \) | head -n 1 | xargs -r -I{} cp "{}" road_color.jpg
           find /tmp/road-texture -type f \( -iname '*NormalGL.jpg' -o -iname '*NormalGL.png' \) | head -n 1 | xargs -r -I{} cp "{}" road_normal.jpg
-          for model in realistic_human road_worker hiker dog_walker city_building office_tower apartment_block roadside_diner roadside_motel city_car city_street_lamp indian_police_car ambulance police_helicopter police_motorcycle city_bus military_truck; do
+          for model in realistic_human road_worker hiker dog_walker city_building office_tower apartment_block roadside_diner roadside_motel indian_apartment indian_market city_hospital modern_gas_station city_car city_street_lamp indian_police_car ambulance police_helicopter police_motorcycle city_bus military_truck; do
             gltf-transform dequantize "$model.glb" "/tmp/$model.dequant.glb"
             case "$model" in
               realistic_human|road_worker|hiker|dog_walker) gltfpack -i "/tmp/$model.dequant.glb" -o "/tmp/$model.compat.glb" -noq -kn -km -ke ;;
+              indian_apartment|indian_market|city_hospital|modern_gas_station) gltfpack -i "/tmp/$model.dequant.glb" -o "/tmp/$model.compat.glb" -noq -si 0.55 -kn -km -ke ;;
               *) gltfpack -i "/tmp/$model.dequant.glb" -o "/tmp/$model.compat.glb" -noq -si 0.85 -kn -km -ke ;;
             esac
             mv "/tmp/$model.compat.glb" "$model.glb"
