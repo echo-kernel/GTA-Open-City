@@ -151,6 +151,6 @@ func _set_map(index: int) -> void:
 	map_label.text = MAPS[index]
 
 func _start_match() -> void:
-	ArenaSession.selected_map = MAPS[selected_map]
-	ArenaSession.selected_mode = MODES[selected_mode]
+	get_node("/root/ArenaSession").set("selected_map", MAPS[selected_map])
+	get_node("/root/ArenaSession").set("selected_mode", MODES[selected_mode])
 	get_tree().change_scene_to_file("res://ArenaShooter.tscn")
