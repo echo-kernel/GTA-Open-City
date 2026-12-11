@@ -158,16 +158,17 @@ func _build_ui() -> void:
 	bars.add_child(fuel_bar)
 	left_stick = _make_stick("MOVE", Vector2(0.02, 0.62), Vector2(0.30, 0.98), layer, false)
 	right_stick = _make_stick("AIM / FIRE", Vector2(0.70, 0.62), Vector2(0.98, 0.98), layer, true)
-	# Keep the action cluster in its own central lane: it must never cover
-	# either virtual stick on narrow phone screens.
+	# Keep combat actions in a compact upper-right cluster, like classic
+	# dual-stick shooters. This leaves the central battlefield unobstructed
+	# and keeps both thumb sticks clear on landscape phones.
 	var actions := GridContainer.new()
 	actions.columns = 2
-	actions.anchor_left = 0.33
-	actions.anchor_top = 0.54
-	actions.anchor_right = 0.68
-	actions.anchor_bottom = 0.99
-	actions.add_theme_constant_override("h_separation", 5)
-	actions.add_theme_constant_override("v_separation", 5)
+	actions.anchor_left = 0.75
+	actions.anchor_top = 0.20
+	actions.anchor_right = 0.985
+	actions.anchor_bottom = 0.57
+	actions.add_theme_constant_override("h_separation", 4)
+	actions.add_theme_constant_override("v_separation", 4)
 	layer.add_child(actions)
 	_add_hold_button(actions, "JUMP", _jump_button)
 	_add_hold_button(actions, "JETPACK", func(v: bool): jet_held = v)
@@ -242,7 +243,7 @@ func _update_stick(pad: Control, p: Vector2, is_aim: bool) -> void:
 func _add_hold_button(parent: Control, caption: String, callback: Callable) -> void:
 	var button := Button.new()
 	button.text = caption
-	button.custom_minimum_size = Vector2(54, 36)
+	button.custom_minimum_size = Vector2(48, 32)
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	button.focus_mode = Control.FOCUS_NONE
