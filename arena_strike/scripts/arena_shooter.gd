@@ -409,6 +409,9 @@ func _update_enemies(delta: float) -> void:
 			if ally_distance < target_distance:
 				target_distance = ally_distance
 				target_pos = ally.pos
+		if str(get_node("/root/ArenaSession").get("selected_mode")) == "VIP Escort" and not allies.is_empty():
+			target_pos = allies[0].pos
+			target_distance = p.distance_to(target_pos)
 		var dir := signf(target_pos.x - p.x)
 		if absf(target_pos.x - p.x) > 65:
 			e.vel.x = dir * (105.0 + wave * 5.0)
@@ -449,6 +452,15 @@ func _fire_bullet(origin: Vector2, direction: Vector2) -> void:
 
 func _update_allies(delta: float) -> void:
 	for ally in allies:
+		if str(ally.get("role", "")) == "VIP":
+			var escort_distance := player_pos.distance_to(ally.pos)
+			ally.vel.x = 95.0 if escort_distance < 145.0 else 0.0
+			ally.vel.y += GRAVITY * delta
+			var vip_actor := {"pos": ally.pos, "vel": ally.vel}
+			_move_bot_actor(vip_actor, delta)
+			ally.pos = vip_actor.pos
+			ally.vel = vip_actor.vel
+			continue
 		if enemies.is_empty():
 			continue
 		var target: Dictionary = enemies[0]
