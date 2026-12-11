@@ -3,6 +3,7 @@ render_mode diffuse_burley, specular_schlick_ggx;
 uniform sampler2D asphalt_texture : source_color, repeat_enable;
 uniform sampler2D asphalt_normal : hint_normal, repeat_enable;
 uniform vec4 asphalt_tint : source_color = vec4(0.20, 0.21, 0.22, 1.0);
+uniform vec2 asphalt_uv_scale = vec2(40.0, 1.3);
 uniform float normal_strength = 0.48;
 uniform float wear_amount = 0.18;
 float hash21(vec2 p) {
@@ -17,7 +18,7 @@ float noise2(vec2 p) {
                mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x), f.y);
 }
 void fragment() {
-    vec3 texel = texture(asphalt_texture, UV).rgb;
+    vec3 texel = texture(asphalt_texture, UV * asphalt_uv_scale).rgb;
     float grain = noise2(UV * 210.0) * 0.10 + noise2(UV * 48.0) * 0.08;
     float patch = noise2(UV * 7.0);
     float fine_wear = noise2(UV * 95.0);
@@ -25,6 +26,6 @@ void fragment() {
     ALBEDO = texel * asphalt_tint.rgb * value;
     ROUGHNESS = 0.94;
     METALLIC = 0.0;
-    NORMAL_MAP = texture(asphalt_normal, UV).rgb;
+    NORMAL_MAP = texture(asphalt_normal, UV * asphalt_uv_scale).rgb;
     NORMAL_MAP_DEPTH = normal_strength;
 }
