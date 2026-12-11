@@ -1,4 +1,4 @@
-name: Build Arena Strike Android APK
+name: Arena Strike Android APK
 
 on:
   push:
@@ -7,7 +7,7 @@ on:
 
 concurrency:
   group: arena-strike-android
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions:
   contents: read
