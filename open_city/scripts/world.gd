@@ -306,7 +306,7 @@ func create_island_coast() -> void:
 	var ocean := MeshInstance3D.new()
 	ocean.name = "SurroundingOcean"
 	var ocean_mesh := PlaneMesh.new()
-	ocean_mesh.size = Vector2(900, 900)
+	ocean_mesh.size = Vector2(1100, 1100)
 	ocean_mesh.material = water_material
 	ocean.mesh = ocean_mesh
 	ocean.position = Vector3(0, -1.35, 0)
@@ -315,10 +315,10 @@ func create_island_coast() -> void:
 	beach.name = "SandyBeachPerimeter"
 	add_child(beach)
 	var strips := [
-		[Vector3(0, -0.08, -169), Vector3(360, 0.65, 18)],
-		[Vector3(0, -0.08, 169), Vector3(360, 0.65, 18)],
-		[Vector3(-169, -0.08, 0), Vector3(18, 0.65, 320)],
-		[Vector3(169, -0.08, 0), Vector3(18, 0.65, 320)]
+		[Vector3(0, -0.08, -209), Vector3(440, 0.65, 18)],
+		[Vector3(0, -0.08, 209), Vector3(440, 0.65, 18)],
+		[Vector3(-209, -0.08, 0), Vector3(18, 0.65, 400)],
+		[Vector3(209, -0.08, 0), Vector3(18, 0.65, 400)]
 	]
 	for item in strips:
 		var mesh := MeshInstance3D.new()
@@ -338,10 +338,10 @@ func create_island_coast() -> void:
 	# Invisible perimeter walls keep the player and vehicles on the island.
 	# The visible sand remains walkable; the ocean starts beyond this safety edge.
 	var boundary_specs := [
-		[Vector3(0, 5.0, -181), Vector3(370, 12, 2)],
-		[Vector3(0, 5.0, 181), Vector3(370, 12, 2)],
-		[Vector3(-181, 5.0, 0), Vector3(2, 12, 370)],
-		[Vector3(181, 5.0, 0), Vector3(2, 12, 370)]
+		[Vector3(0, 5.0, -221), Vector3(450, 12, 2)],
+		[Vector3(0, 5.0, 221), Vector3(450, 12, 2)],
+		[Vector3(-221, 5.0, 0), Vector3(2, 12, 450)],
+		[Vector3(221, 5.0, 0), Vector3(2, 12, 450)]
 	]
 	for spec in boundary_specs:
 		var boundary := StaticBody3D.new()
@@ -356,17 +356,17 @@ func create_island_coast() -> void:
 
 func generate_city() -> void:
 	var ground_mat := make_material(Color(0.20, 0.25, 0.19))
-	add_box(self, Vector3(0, -1.0, 0), Vector3(320, 2.0, 320), ground_mat)
+	add_box(self, Vector3(0, -1.0, 0), Vector3(400, 2.0, 400), ground_mat)
 	create_island_coast()
 	var concrete := make_material(Color(0.42, 0.43, 0.42))
-	for i in range(-3, 4):
+	for i in range(-4, 5):
 		var lane_pos := float(i * 40)
-		add_road_surface(Vector3(0, 0.025, lane_pos), Vector2(320, 13))
-		add_road_surface(Vector3(lane_pos, 0.025, 0), Vector2(320, 13), PI / 2.0)
+		add_road_surface(Vector3(0, 0.025, lane_pos), Vector2(400, 13))
+		add_road_surface(Vector3(lane_pos, 0.025, 0), Vector2(400, 13), PI / 2.0)
 		for side in [-1, 1]:
-			add_box(self, Vector3(0, 0.02, lane_pos + side * 7.5), Vector3(320, 0.18, 1.0), concrete, true)
-			add_box(self, Vector3(lane_pos + side * 7.5, 0.02, 0), Vector3(1.0, 0.18, 320), concrete, true)
-		for dash in range(-9, 10):
+			add_box(self, Vector3(0, 0.02, lane_pos + side * 7.5), Vector3(400, 0.18, 1.0), concrete, true)
+			add_box(self, Vector3(lane_pos + side * 7.5, 0.02, 0), Vector3(1.0, 0.18, 400), concrete, true)
+		for dash in range(-12, 13):
 			var mark := MeshInstance3D.new()
 			var mark_mesh := BoxMesh.new()
 			mark_mesh.size = Vector3(3.2, 0.025, 0.13)
@@ -384,8 +384,8 @@ func generate_city() -> void:
 			add_child(cross_mark)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 20261210
-	for x in range(-3, 3):
-		for z in range(-3, 3):
+	for x in range(-4, 4):
+		for z in range(-4, 4):
 			var center := Vector3(x * 40 + 20, 0, z * 40 + 20)
 			# Keep block interiors free of raised collision slabs.
 			for n in range(2):
@@ -406,7 +406,7 @@ func generate_city() -> void:
 					4:
 						scale_factor = 0.30
 				var structure := StaticBody3D.new()
-				structure.name = "CityBuilding_%02d_%02d_%02d" % [x + 3, z + 3, n]
+				structure.name = "CityBuilding_%02d_%02d_%02d" % [x + 4, z + 4, n]
 				structure.add_to_group("city_buildings")
 				var offset := Vector3(rng.randf_range(-7.0, 7.0), 0.0, rng.randf_range(-7.0, 7.0))
 				structure.position = center + offset
@@ -599,7 +599,7 @@ func create_police_patrol() -> void:
 func create_ambient_population() -> void:
 	var actor_script = preload("res://scripts/ambient_actor.gd")
 	if human_scene != null:
-		for i in range(6):
+		for i in range(18):
 			var lane := float(i % 3)
 			var row := float(i / 3)
 			var start := Vector3(-17.0 + lane * 12.0, 0.25, 11.0 + row * 3.0)
@@ -625,12 +625,12 @@ func create_ambient_population() -> void:
 			place_model_on_ground(model)
 	if car_scene != null:
 		var traffic_route := PackedVector3Array([
-			Vector3(-120.0, 0.12, -80.0),
-			Vector3(120.0, 0.12, -80.0),
-			Vector3(120.0, 0.12, 80.0),
-			Vector3(-120.0, 0.12, 80.0)
+			Vector3(-160.0, 0.12, -80.0),
+			Vector3(160.0, 0.12, -80.0),
+			Vector3(160.0, 0.12, 80.0),
+			Vector3(-160.0, 0.12, 80.0)
 		])
-		for i in range(4):
+		for i in range(8):
 			var traffic_car := Node3D.new()
 			traffic_car.name = "TrafficCar_%02d" % i
 			traffic_car.set_script(actor_script)
@@ -694,8 +694,8 @@ func apply_visibility_range(node: Node, max_distance: float) -> void:
 func create_street_lights() -> void:
 	if street_lamp_scene == null:
 		return
-	for x in range(-3, 4):
-		for z in range(-3, 4):
+	for x in range(-4, 5):
+		for z in range(-4, 5):
 			var lamp := street_lamp_scene.instantiate() as Node3D
 			lamp.name = "StreetLamp_%d_%d" % [x, z]
 			lamp.position = Vector3(x * 40.0 + 8.0, 0.24, z * 40.0 + 8.0)
