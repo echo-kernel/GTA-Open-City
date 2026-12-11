@@ -17,6 +17,7 @@ var aim_vector := Vector2(1, 0)
 var aim_active := false
 var fire_held := false
 var jet_held := false
+var jet_active := false
 var grenade_count := 3
 var grenades: Array[Dictionary] = []
 var bullets: Array[Dictionary] = []
@@ -297,10 +298,12 @@ func _physics_process(delta: float) -> void:
 	if absf(axis) > 0.05:
 		facing = signf(axis)
 	player_vel.y += GRAVITY * delta
+	jet_active = false
 	if Input.is_action_just_pressed("ui_accept") and _on_ground():
 		player_vel.y = JUMP_SPEED
 	if jet_held or Input.is_action_pressed("ui_up"):
 		if jet_fuel > 0.0:
+			jet_active = true
 			player_vel.y = move_toward(player_vel.y, -440.0, 1250.0 * delta)
 			jet_fuel = maxf(0.0, jet_fuel - 36.0 * delta)
 	else:
@@ -838,12 +841,15 @@ func _draw() -> void:
 		_draw_fighter(ally.pos, float(ally.facing), ally_color, int(ally.hp))
 	for e in enemies:
 		_draw_fighter(e.pos, float(e.facing), Color(0.88, 0.28, 0.24), int(e.hp))
-	_draw_fighter(player_pos + Vector2(-facing * recoil, 0), facing, Color(0.18, 0.68, 0.95), player_health, invulnerability > 0)
+	_draw_fighter(player_pos + Vector2(-facing * recoil, 0), facing, Color(0.18, 0.68, 0.95), player_health, invulnerability > 0, aim_vector if aim_active else Vector2(facing, 0), jet_active)
 	if muzzle_flash_timer > 0.0:
 		var aim_dir := aim_vector if aim_active else Vector2(facing, 0)
 		draw_circle(player_pos + Vector2(0,-24) + aim_dir.normalized()*48, 13.0 * muzzle_flash_timer / 0.075, Color(1.0,0.75,0.25,0.9))
 	for b in bullets:
-		draw_circle(b.pos, 5, Color(1.0, 0.83, 0.35) if not b.enemy else Color(1.0, 0.3, 0.25))
+		var projectile_color := Color(1.0, 0.83, 0.35) if not b.enemy else Color(1.0, 0.3, 0.25)
+		var projectile_dir: Vector2 = b.vel.normalized()
+		draw_line(b.pos - projectile_dir * 17.0, b.pos + projectile_dir * 3.0, projectile_color.darkened(0.12), 3.0, true)
+		draw_circle(b.pos, 4.5, projectile_color)
 	for g in grenades:
 		draw_circle(g.pos, 9, Color(0.35, 0.88, 0.35))
 	for item in pickups:
@@ -862,7 +868,7 @@ func _draw() -> void:
 	if match_over:
 		draw_rect(Rect2(camera_x, 0, view.x, view.y), Color(0.01, 0.02, 0.04, 0.68))
 
-func _draw_fighter(p: Vector2, direction: float, tint: Color, hp: int, flashing := false) -> void:
+func _draw_fighter(p: Vector2, direction: float, tint: Color, hp: int, flashing := false, aim: Vector2 = Vector2.RIGHT, thrusting := false) -> void:
 	# Original hand-drawn military sprite: layered silhouette, gear, limbs,
 	# helmet, visor, backpack, weapon and animated rocket exhaust.
 	var frame := Engine.get_process_frames()
@@ -870,8 +876,13 @@ func _draw_fighter(p: Vector2, direction: float, tint: Color, hp: int, flashing 
 	var side := -1.0 if direction < 0.0 else 1.0
 	var airborne := p.y < FLOOR_Y - 48.0
 	var run_phase := sin(float(frame) * 0.24) if not airborne else 0.0
-	var leg_a := Vector2(-7.0 + run_phase * 7.0, 12.0)
-	var leg_b := Vector2(7.0 - run_phase * 7.0, 12.0)
+	var local_aim := Vector2(aim.x * side, aim.y)
+	if local_aim.length_squared() < 0.01:
+		local_aim = Vector2.RIGHT
+	local_aim = local_aim.normalized()
+	var gun_perp := Vector2(-local_aim.y, local_aim.x)
+	var leg_a := Vector2(-7.0 + run_phase * 7.0, 12.0 if not airborne else 10.0)
+	var leg_b := Vector2(7.0 - run_phase * 7.0, 12.0 if not airborne else 10.0)
 	var boot := Color(0.075, 0.085, 0.095)
 	var outline := Color(0.035, 0.045, 0.052)
 	var cloth := c.darkened(0.22)
@@ -886,7 +897,7 @@ func _draw_fighter(p: Vector2, direction: float, tint: Color, hp: int, flashing 
 	draw_rect(Rect2(-21, -10, 3, 12), Color(0.42, 0.48, 0.48))
 	draw_rect(Rect2(-20, 4, 8, 5), Color(0.08, 0.10, 0.11))
 	draw_circle(Vector2(-16, 11), 3.0, Color(0.32, 0.38, 0.40))
-	if airborne:
+	if thrusting:
 		var pulse := 1.0 + sin(float(frame) * 0.72) * 0.25
 		draw_colored_polygon(PackedVector2Array([Vector2(-18, 14), Vector2(-11, 14), Vector2(-14, 14 + 18 * pulse)]), Color(1.0, 0.42, 0.08, 0.95))
 		draw_colored_polygon(PackedVector2Array([Vector2(-17, 14), Vector2(-12, 14), Vector2(-14, 14 + 11 * pulse)]), Color(1.0, 0.82, 0.28, 0.98))
@@ -909,14 +920,17 @@ func _draw_fighter(p: Vector2, direction: float, tint: Color, hp: int, flashing 
 	draw_line(Vector2(8, -18), Vector2(-7, 5), Color(0.08, 0.10, 0.11), 2.0)
 	draw_rect(Rect2(-11, -5, 22, 5), Color(0.07, 0.085, 0.09))
 	draw_rect(Rect2(-3, -6, 7, 7), Color(0.48, 0.42, 0.25))
-	# Shoulder pads and arms holding a rifle.
-	draw_circle(Vector2(10, -17), 6.0, outline)
-	draw_circle(Vector2(10, -17), 4.3, c.lightened(0.12))
-	draw_line(Vector2(10, -15), Vector2(21, -10), outline, 8.0, true)
-	draw_line(Vector2(10, -15), Vector2(21, -10), cloth, 5.0, true)
-	draw_circle(Vector2(21, -10), 3.5, Color(0.20, 0.22, 0.22))
-	draw_line(Vector2(-10, -16), Vector2(-15, -7), outline, 7.0, true)
-	draw_line(Vector2(-10, -16), Vector2(-15, -7), c.darkened(0.12), 4.0, true)
+	# Shoulder pads and articulated arms follow the current aim vector.
+	var shoulder := Vector2(10, -17)
+	var weapon_grip := Vector2(17, -14) + local_aim * 8.0
+	var weapon_tip := weapon_grip + local_aim * 27.0
+	draw_circle(shoulder, 6.0, outline)
+	draw_circle(shoulder, 4.3, c.lightened(0.12))
+	draw_line(shoulder, weapon_grip, outline, 8.0, true)
+	draw_line(shoulder, weapon_grip, cloth, 5.0, true)
+	draw_circle(weapon_grip, 3.5, Color(0.20, 0.22, 0.22))
+	draw_line(Vector2(-10, -16), weapon_grip - gun_perp * 5.0, outline, 7.0, true)
+	draw_line(Vector2(-10, -16), weapon_grip - gun_perp * 5.0, c.darkened(0.12), 4.0, true)
 	# Helmet, brim, goggles and face.
 	draw_circle(Vector2(0, -34), 12.5, Color(0.58, 0.39, 0.28))
 	draw_arc(Vector2(0, -38), 13.0, PI, TAU, 24, outline, 5.0)
@@ -925,13 +939,15 @@ func _draw_fighter(p: Vector2, direction: float, tint: Color, hp: int, flashing 
 	draw_rect(Rect2(-8, -39, 16, 5), Color(0.045, 0.075, 0.09))
 	draw_rect(Rect2(-6, -38, 6, 2), Color(0.28, 0.78, 0.88, 0.85))
 	draw_circle(Vector2(9, -30), 2.2, Color(0.72, 0.52, 0.38))
-	# Rifle silhouette and front sight; all parts stay inside the soldier transform.
-	draw_line(Vector2(16, -13), Vector2(29, -13), outline, 7.0, true)
-	draw_line(Vector2(18, -14), Vector2(35, -14), Color(0.12, 0.15, 0.17), 4.0, true)
-	draw_line(Vector2(31, -14), Vector2(44, -14), Color(0.07, 0.09, 0.10), 2.5, true)
-	draw_rect(Rect2(21, -18, 8, 5), metal)
-	draw_line(Vector2(24, -12), Vector2(21, -5), outline, 3.0, true)
-	draw_circle(Vector2(44, -14), 2.0, Color(0.42, 0.48, 0.50))
+	# Rifle, stock, receiver and sight rotate toward the actual aim direction.
+	var stock := weapon_grip - local_aim * 13.0
+	var barrel_end := weapon_tip + local_aim * 13.0
+	draw_line(stock, barrel_end, outline, 8.0, true)
+	draw_line(stock + gun_perp, barrel_end, Color(0.12, 0.15, 0.17), 4.5, true)
+	draw_line(barrel_end - gun_perp * 2.0, barrel_end + gun_perp * 2.0, Color(0.07, 0.09, 0.10), 2.5, true)
+	draw_line(weapon_grip + gun_perp * 3.0, weapon_grip - local_aim * 4.0 - gun_perp * 5.0, metal, 5.0, true)
+	draw_line(weapon_grip - local_aim * 2.0, weapon_grip - local_aim * 7.0 - gun_perp * 7.0, outline, 3.0, true)
+	draw_circle(barrel_end, 2.0, Color(0.42, 0.48, 0.50))
 	# Health strip above the character.
 	draw_rect(Rect2(-21, -58, 42, 5), Color(0.025, 0.035, 0.04, 0.9))
 	draw_rect(Rect2(-20, -57, 40.0 * clampf(float(hp) / 100.0, 0.0, 1.0), 3), Color(0.25, 0.88, 0.48))
