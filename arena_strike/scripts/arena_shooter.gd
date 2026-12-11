@@ -649,7 +649,31 @@ func _melee() -> void:
 func _draw() -> void:
 	var view := get_viewport_rect().size
 	draw_rect(Rect2(camera_x, 0, view.x, view.y), Color(0.055, 0.09, 0.16))
+	var map_name := str(get_node("/root/ArenaSession").get("selected_map"))
+	var sky_tint := Color(0.10, 0.16, 0.23)
+	match map_name:
+		"Desert Fort": sky_tint = Color(0.30, 0.20, 0.14)
+		"Jungle Ruins": sky_tint = Color(0.055, 0.16, 0.12)
+		"Ice Station": sky_tint = Color(0.12, 0.23, 0.32)
+	draw_rect(Rect2(camera_x, 0, view.x, 260), sky_tint)
+	draw_rect(Rect2(camera_x, 260, view.x, 170), sky_tint.darkened(0.28))
 	draw_set_transform(Vector2(-camera_x, 0))
+	for i in range(25):
+		var x := camera_x + float(i) * 112.0 - 40.0
+		var height := 90.0 + absf(sin(float(i) * 2.13)) * 150.0
+		var skyline := Rect2(x, 430.0 - height, 78.0, height)
+		var building_tint := Color(0.045, 0.075, 0.105, 0.9)
+		if map_name == "Desert Fort":
+			building_tint = Color(0.24, 0.16, 0.11, 0.92)
+		elif map_name == "Jungle Ruins":
+			building_tint = Color(0.055, 0.12, 0.075, 0.92)
+		elif map_name == "Ice Station":
+			building_tint = Color(0.12, 0.22, 0.30, 0.92)
+		draw_rect(skyline, building_tint)
+		for window_y in range(3, int(height / 24.0)):
+			for window_x in range(2, 6):
+				var window_color := Color(0.86, 0.68, 0.36, 0.32) if (i + window_y + window_x) % 4 == 0 else Color(0.42, 0.67, 0.76, 0.20)
+				draw_rect(Rect2(x + float(window_x) * 12.0, 430.0 - height + float(window_y) * 24.0, 5, 9), window_color)
 	for i in range(18):
 		var x := camera_x + float(i) * 150.0 + 20
 		draw_circle(Vector2(x, 125 + sin(float(i) * 1.7) * 30), 42 + float(i % 3) * 12, Color(0.09, 0.15, 0.23, 0.8))
@@ -672,11 +696,16 @@ func _draw() -> void:
 		"Jungle Ruins": map_tint = Color(0.16, 0.30, 0.20)
 		"Ice Station": map_tint = Color(0.27, 0.39, 0.48)
 	for platform in platforms:
-		draw_rect(platform, Color(0.035, 0.045, 0.055, 0.55), true)
+		draw_rect(Rect2(platform.position + Vector2(7, 9), platform.size), Color(0.015, 0.025, 0.035, 0.38))
+		draw_rect(platform, Color(0.035, 0.045, 0.055, 0.72), true)
 		draw_rect(Rect2(platform.position + Vector2(0, 3), platform.size), map_tint)
 		draw_rect(Rect2(platform.position, Vector2(platform.size.x, 7)), Color(0.36, 0.78, 0.76))
+		draw_line(platform.position + Vector2(0, platform.size.y - 2), platform.end - Vector2(0, 2), Color(0.62, 0.70, 0.74, 0.32), 2)
 		for seam in range(int(platform.size.x / 90.0)):
-			draw_line(platform.position + Vector2(seam * 90.0 + 8, 9), platform.position + Vector2(seam * 90.0 + 8, platform.size.y - 2), Color(0.08, 0.12, 0.15, 0.45), 2)
+			var seam_x := float(seam) * 90.0 + 8.0
+			draw_line(platform.position + Vector2(seam_x, 9), platform.position + Vector2(seam_x, platform.size.y - 2), Color(0.08, 0.12, 0.15, 0.45), 2)
+			draw_circle(platform.position + Vector2(seam_x + 10, 16), 2.2, Color(0.72, 0.82, 0.86, 0.65))
+	
 	if str(get_node("/root/ArenaSession").get("selected_mode")) == "Capture the Flag":
 		draw_line(Vector2(115, FLOOR_Y - 48), Vector2(115, FLOOR_Y - 120), Color(0.78, 0.82, 0.9), 4)
 		draw_colored_polygon(PackedVector2Array([Vector2(118,FLOOR_Y-118),Vector2(162,FLOOR_Y-104),Vector2(118,FLOOR_Y-88)]), Color(0.18,0.55,1.0))
@@ -723,17 +752,22 @@ func _draw_fighter(p: Vector2, direction: float, tint: Color, hp: int, flashing 
 		var flame := 12.0 + sin(float(Engine.get_process_frames()) * 0.55) * 5.0
 		draw_colored_polygon(PackedVector2Array([p + Vector2(-8, 28), p + Vector2(-3, 28), p + Vector2(-5, 28 + flame)]), Color(1.0, 0.55, 0.12, 0.9))
 		draw_colored_polygon(PackedVector2Array([p + Vector2(5, 28), p + Vector2(10, 28), p + Vector2(8, 28 + flame)]), Color(1.0, 0.55, 0.12, 0.9))
-	draw_line(p + Vector2(-7, 10), p + Vector2(-13, 38), Color(0.10, 0.13, 0.18), 8)
-	draw_line(p + Vector2(7, 10), p + Vector2(13, 38), Color(0.10, 0.13, 0.18), 8)
-	draw_line(p + Vector2(-13, 38), p + Vector2(-18, 40), Color(0.045, 0.06, 0.08), 9)
-	draw_line(p + Vector2(13, 38), p + Vector2(18, 40), Color(0.045, 0.06, 0.08), 9)
-	draw_rect(Rect2(p + Vector2(-13, -21), Vector2(26, 34)), c)
-	draw_rect(Rect2(p + Vector2(-16, -17), Vector2(32, 8)), c.lightened(0.16))
-	draw_circle(p + Vector2(0, -31), 14, Color(0.88, 0.68, 0.52))
-	draw_arc(p + Vector2(0, -33), 14, PI, TAU, 20, Color(0.08, 0.12, 0.17), 5)
-	draw_rect(Rect2(p + Vector2(2 * side - 7, -34), Vector2(14, 7)), Color(0.10, 0.22, 0.29))
-	draw_line(p + Vector2(9 * side, -11), p + Vector2(27 * side, -18), Color(0.10, 0.13, 0.17), 7)
-	draw_line(p + Vector2(27 * side, -18), p + Vector2(42 * side, -18), Color(0.055, 0.07, 0.09), 5)
+	draw_line(p + Vector2(-7, 10), p + Vector2(-13, 38), Color(0.055, 0.075, 0.095), 10)
+	draw_line(p + Vector2(7, 10), p + Vector2(13, 38), Color(0.055, 0.075, 0.095), 10)
+	draw_line(p + Vector2(-13, 38), p + Vector2(-18, 40), Color(0.025, 0.035, 0.045), 10)
+	draw_line(p + Vector2(13, 38), p + Vector2(18, 40), Color(0.025, 0.035, 0.045), 10)
+	draw_rect(Rect2(p + Vector2(-18, -19), Vector2(36, 31)), c.darkened(0.24))
+	draw_rect(Rect2(p + Vector2(-13, -23), Vector2(26, 34)), c)
+	draw_colored_polygon(PackedVector2Array([p + Vector2(-13, -17), p + Vector2(0, -22), p + Vector2(13, -17), p + Vector2(10, 3), p + Vector2(-10, 3)]), c.lightened(0.12))
+	draw_line(p + Vector2(-9, -7), p + Vector2(9, -7), c.darkened(0.3), 2)
+	draw_rect(Rect2(p + Vector2(-16, 8), Vector2(32, 5)), Color(0.055, 0.075, 0.095))
+	draw_circle(p + Vector2(0, -31), 14, Color(0.66, 0.48, 0.36))
+	draw_circle(p + Vector2(0, -35), 15, c.darkened(0.38))
+	draw_rect(Rect2(p + Vector2(-14, -35), Vector2(28, 8)), c.lightened(0.25))
+	draw_rect(Rect2(p + Vector2(2 * side - 8, -33), Vector2(15, 7)), Color(0.08, 0.24, 0.31))
+	draw_line(p + Vector2(9 * side, -11), p + Vector2(27 * side, -18), Color(0.10, 0.13, 0.17), 8)
+	draw_line(p + Vector2(27 * side, -18), p + Vector2(42 * side, -18), Color(0.035, 0.05, 0.065), 6)
+	draw_line(p + Vector2(12 * side, -14), p + Vector2(30 * side, -21), c.lightened(0.18), 2)
 	draw_rect(Rect2(p + Vector2(-19, -56), Vector2(38, 5)), Color(0.06, 0.07, 0.09))
 	draw_rect(Rect2(p + Vector2(-19, -56), Vector2(38 * clampf(float(hp) / 100.0, 0, 1), 5)), Color(0.20, 0.92, 0.43))
 
